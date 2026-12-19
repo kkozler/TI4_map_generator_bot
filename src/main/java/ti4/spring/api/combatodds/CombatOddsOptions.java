@@ -4,7 +4,9 @@ import java.util.List;
 
 public record CombatOddsOptions(PerSide<SideOptions> sides) {
 
-    public record SideOptions(List<Tech> techs, List<Switch> switches) {}
+    public record SideOptions(List<Unit> units, List<Tech> techs, List<Switch> switches) {}
+
+    public record Unit(String asyncId, String name, boolean sustains) {}
 
     public record Tech(String id, String name, boolean researched, boolean unitUpgrade) {}
 

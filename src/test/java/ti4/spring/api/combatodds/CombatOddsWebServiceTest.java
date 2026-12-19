@@ -15,6 +15,7 @@ import ti4.game.Player;
 import ti4.game.Tile;
 import ti4.helpers.Units;
 import ti4.helpers.Units.UnitType;
+import ti4.model.Mapper;
 import ti4.testUtils.BaseTi4Test;
 import ti4.testUtils.CombatTestHarness;
 
@@ -147,6 +148,37 @@ class CombatOddsWebServiceTest extends BaseTi4Test {
                 "destroyers hit on 8 instead of 9 once upgraded");
         assertFalse(fixture.sol.getTechs().contains("dd2"));
         assertFalse(fixture.sol.getUnitsOwned().contains("destroyer2"));
+    }
+
+    @Test
+    void theOfferedUnitsFollowTheUpgradesChosenInTheScenario() {
+        SpaceFixture fixture = new SpaceFixture();
+        CombatOddsOptions upgraded = service.options(
+                fixture.harness.game, fixture.request(withTechs(fixture.sol(Map.of("dd", 2)), List.of("dd2"))));
+
+        CombatOddsOptions.Unit destroyer = upgraded.sides().attacker().units().stream()
+                .filter(unit -> "dd".equals(unit.asyncId()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals("Destroyer II", destroyer.name());
+    }
+
+    @Test
+    void aSideIsOfferedGenericTechnologiesAndOnlyItsOwnFactionTechnologies() {
+        SpaceFixture fixture = new SpaceFixture();
+        List<CombatOddsOptions.Tech> techs = service.options(
+                        fixture.harness.game, fixture.request(fixture.sol(Map.of("dd", 2))))
+                .sides()
+                .attacker()
+                .techs();
+
+        List<String> factions = techs.stream()
+                .map(tech -> Mapper.getTech(tech.id()).getFaction().orElse(""))
+                .toList();
+        assertTrue(factions.contains("sol"), "Sol's own faction technologies are offered");
+        assertTrue(
+                factions.stream().allMatch(faction -> faction.isEmpty() || "sol".equals(faction)),
+                "no other faction's technologies, in the game or not, are offered: " + factions);
     }
 
     @Test

@@ -14,6 +14,7 @@ import ti4.game.Game;
 import ti4.game.Planet;
 import ti4.game.Player;
 import ti4.game.Tile;
+import ti4.model.Mapper;
 import ti4.model.UnitModel;
 import ti4.service.combat.odds.CampaignOddsRequest;
 import ti4.service.combat.odds.CombatOddsService;
@@ -41,9 +42,27 @@ public class CombatOddsWebService {
         CombatOddsScenario scenario = CombatOddsScenario.of(game, request);
         return new CombatOddsOptions(new PerSide<>(
                 new CombatOddsOptions.SideOptions(
-                        scenario.techs().attacker(), switchOptions(scenario, request.scope(), true)),
+                        units(scenario.attacker()),
+                        scenario.techs().attacker(),
+                        switchOptions(scenario, request.scope(), true)),
                 new CombatOddsOptions.SideOptions(
-                        scenario.techs().defender(), switchOptions(scenario, request.scope(), false))));
+                        units(scenario.defender()),
+                        scenario.techs().defender(),
+                        switchOptions(scenario, request.scope(), false))));
+    }
+
+    private static List<CombatOddsOptions.Unit> units(Player player) {
+        Map<String, CombatOddsOptions.Unit> units = new LinkedHashMap<>();
+        for (String unitId : player.getUnitsOwned()) {
+            UnitModel model = Mapper.getUnit(unitId);
+            if (model == null || units.containsKey(model.getAsyncId())) continue;
+            UnitModel owned = player.getUnitFromAsyncID(model.getAsyncId());
+            if (owned == null) continue;
+            units.put(
+                    owned.getAsyncId(),
+                    new CombatOddsOptions.Unit(owned.getAsyncId(), owned.getName(), owned.getSustainDamage()));
+        }
+        return List.copyOf(units.values());
     }
 
     public CombatOddsResponse simulate(Game game, CombatOddsRequest request) {

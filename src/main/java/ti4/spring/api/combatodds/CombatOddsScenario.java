@@ -74,14 +74,11 @@ record CombatOddsScenario(
     }
 
     private static List<CombatOddsOptions.Tech> techCatalog(Game game, Player player) {
-        Set<String> othersFactionTechs = new HashSet<>();
-        for (Player other : game.getRealPlayers()) {
-            if (other != player) othersFactionTechs.addAll(other.getFactionTechs());
-        }
-        othersFactionTechs.removeAll(player.getFactionTechs());
         Set<String> ids = new LinkedHashSet<>(player.getTechs());
+        ids.addAll(player.getFactionTechs());
         for (String id : game.getTechnologyDeck()) {
-            if (!othersFactionTechs.contains(id)) ids.add(id);
+            TechnologyModel tech = Mapper.getTech(id);
+            if (tech != null && tech.getFaction().isEmpty()) ids.add(id);
         }
         List<CombatOddsOptions.Tech> catalog = new ArrayList<>();
         for (String id : ids) {

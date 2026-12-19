@@ -168,16 +168,20 @@ Options response:
 {
   "sides": {
     "attacker": {
+      "units": [{ "asyncId": "dn", "name": "Dreadnought II", "sustains": true }],
       "techs": [{ "id": "dn2", "name": "Dreadnought II", "researched": false, "unitUpgrade": true }],
       "switches": [{ "token": "a.mb1", "label": "Morale Boost", "description": "..." }]
     },
-    "defender": { "techs": [], "switches": [] }
+    "defender": { "units": [], "techs": [], "switches": [] }
   }
 }
 ```
 
-A side's technology catalogue is the game's technology deck less other factions' faction techs,
-plus anything the side has researched. `researched` reflects the board.
+A side's technology catalogue is the generic techs in the game's technology deck, the side's own
+faction techs, and anything the side has researched. `researched` reflects the board.
+`units` lists the unit types the side owns once the scenario's techs apply, so the tab names a
+dreadnought "Dreadnought II" when that upgrade is chosen and offers a damaged count only for units
+that sustain damage.
 
 Simulation response:
 
