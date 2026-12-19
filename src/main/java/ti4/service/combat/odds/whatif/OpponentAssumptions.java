@@ -21,73 +21,23 @@ import ti4.model.NamedCombatModifierModel;
 import ti4.service.combat.CombatRollType;
 import ti4.service.combat.sim.CombatSimStateMapper;
 import ti4.service.combat.sim.SimEffect;
-import ti4.service.combat.sim.SimHypotheticals;
 import ti4.service.combat.sim.SustainPolicy;
 
-/**
- * The requester's fixed catalog of opponent assumptions (milestone 7 of
- * docs/combat-odds/DESIGN.md): "what if <b>they</b> have..." options targeting the opponent's
- * side of a simulated combat. Deliberately <b>never</b> derived from the opponent's hand — or
- * even its size — the catalog is requester-set speculation. Gates read only public opponent
- * state: faction abilities, trade goods, leader exhaustion, and declared temporary modifiers
- * (the real bot's public declarations). A resolution builds the opponent-side
- * {@link SimHypotheticals} that {@code SimSideInput.withHypotheticals} attaches; the same
- * {@link WhatIfToggles.Resolution} shape carries it, so surfaces handle both selects uniformly.
- *
- * <p>The SPACE catalog ({@link CombatScope#space}): always offered — {@code o.mb} (assumed Morale
- * Boost, excluded only when the opponent has <i>declared</i> one, milestone 6's same-name rule),
- * {@code o.dh.1}/{@code o.dh.2}, {@code o.sh.1}/{@code o.sh.2}, {@code o.er}, {@code o.norisk};
- * public-state-gated — {@code o.ta} (their Titans agent unlocked and ready), {@code o.mr} (their
- * {@code munitions} ability and 2+ trade goods), {@code o.dev} (their {@code devotion} ability).
- * Counts above 2 and self-triggered marginal cards (Reflective Shielding, Courageous to the End,
- * War Funding) are deliberately out — the model-scope disclaimer covers them.
- *
- * <p>The GROUND catalog (milestone 8): {@code o.mb} (same rule — Morale Boost's universal-scope
- * modifier applies to ground rounds, and its ONE_ROUND declared twin is visible to the same-name
- * read regardless of combat holder), {@code o.ft} (always — assumed Fire Team, their ground-dice
- * reroll), {@code o.er} (always — mechs sustain), {@code o.ta} (public gate, offered in ground
- * combats by the real bot too), and {@code o.bunker} on opener-including surfaces where the
- * <b>opponent defends</b> ({@code requesterAttacks}): the Bunker action card's data modifier
- * ({@code minus4_bombard}: opponent-targeted, {@code forCombatAbility == bombardment}), carried
- * on the opponent's side so the mapper's hypothetical-mod pipeline composes it into the
- * Bombardment volley threshold — verified to move the mapped numbers. Excluded with reasons:
- * {@code o.dh}/{@code o.sh}/{@code o.norisk} (Direct Hit and Shields Holding are space-combat
- * cards), {@code o.mr}/{@code o.dev} (space-combat mechanics), an assumed Tekklar note (pure
- * promissory speculation, the {@code o.wf} precedent), and Parley/Ghost Squad (decision-level
- * cards — disclaimer, not simulation). A Bunker the opponent already <i>declared</i> is not
- * excluded (the same-name read covers combat-round own-mods only); assuming it then dedups
- * against the declared baseline copy in the mapper — an exactly-equal arrow, never a double
- * apply.
- *
- * <p>Selecting both counts of a family is not an error: the larger count wins and the smaller
- * option folds into it (it is neither applied nor reported dropped — {@code ×2} subsumes
- * {@code ×1}).
- *
- * <p>Token codec: {@code o.<id>[.n]}, dot-delimited like every what-if token; canonical selection
- * form is the selected tokens sorted lexicographically.
- */
 public final class OpponentAssumptions {
-
-    /** Token prefix of every opponent-assumption option. */
     public static final String TOKEN_PREFIX = "o.";
 
-    /** The opponent sustain-policy assumption's token. */
     public static final String NO_RISK_TOKEN = "o.norisk";
 
-    /** The Morale Boost alias whose modifier the {@code o.mb} assumption injects. */
     private static final String MORALE_BOOST_ALIAS = "mb1";
 
-    /** The Bunker alias whose opponent-targeted bombardment modifier {@code o.bunker} injects. */
     private static final String BUNKER_ALIAS = "bunker";
 
     private static final String TITANS_AGENT_ID = "titansagent";
 
-    /** Every description ends with this provenance stamp — assumptions must be unmistakable. */
     static final String PROVENANCE_STAMP = " — your assumption, not read from their hand";
 
     private OpponentAssumptions() {}
 
-    /** One catalog entry: token, count-free dropped label, public-state-and-scope gate, factory. */
     private record AssumptionProvider(
             String token, Supplier<String> droppedLabel, AssumptionGate gate, AssumptionFactory factory) {}
 
@@ -115,25 +65,11 @@ public final class OpponentAssumptions {
             bunkerProvider(),
             noRiskProvider());
 
-    /**
-     * The space catalog — {@link #availableAssumptions(Game, Tile, Player, Player, CombatScope)}
-     * with the {@link CombatScope#space} scope, the milestone-7 signature every space caller
-     * keeps. {@code openersIncluded} is accepted for signature symmetry with the own-side
-     * toggles: no <i>space</i> assumption is start-of-combat-family, so both space surfaces offer
-     * the same catalog.
-     */
     public static List<WhatIfToggles.ToggleOption> availableAssumptions(
             Game game, Tile tile, Player requester, Player opponent, boolean openersIncluded) {
         return availableAssumptions(game, tile, requester, opponent, CombatScope.space(openersIncluded));
     }
 
-    /**
-     * The catalog for the combat {@code scope} names against {@code opponent}, in fixed display
-     * order (the policy assumption last on space; Bunker last on openered ground). Identical for
-     * an opponent with an empty and a full hand — and unchanged by anything in the requester's
-     * hand — by construction; a test enforces it per scope. Read-only with respect to all game
-     * state.
-     */
     public static List<WhatIfToggles.ToggleOption> availableAssumptions(
             Game game, Tile tile, Player requester, Player opponent, CombatScope scope) {
         List<WhatIfToggles.ToggleOption> options = new ArrayList<>();
@@ -145,7 +81,6 @@ public final class OpponentAssumptions {
         return List.copyOf(options);
     }
 
-    /** Space-scope {@link #resolve(Game, Tile, Player, Player, CombatScope, Collection)}. */
     public static WhatIfToggles.Resolution resolve(
             Game game,
             Tile tile,
@@ -156,14 +91,6 @@ public final class OpponentAssumptions {
         return resolve(game, tile, requester, opponent, CombatScope.space(openersIncluded), selectedTokens);
     }
 
-    /**
-     * Re-enumerates the catalog live and intersects {@code selectedTokens} with it — stale
-     * (gated-off), duplicate, and forged tokens are dropped and reported, exactly like
-     * {@link WhatIfToggles#resolve}. When both counts of a family are selected the max wins: the
-     * smaller option folds into the larger (not applied, not dropped). The built
-     * {@link SimHypotheticals} is the <b>opponent-side</b> what-if state; the caller attaches it
-     * via the opponent's {@code SimSideInput.withHypotheticals}.
-     */
     public static WhatIfToggles.Resolution resolve(
             Game game,
             Tile tile,
@@ -191,7 +118,6 @@ public final class OpponentAssumptions {
         return new WhatIfToggles.Resolution(WhatIfToggles.hypotheticalsOf(applied), applied, droppedLabels);
     }
 
-    /** Max wins: with both {@code <family>.1} and {@code <family>.2} applied, drop the {@code .1}. */
     private static void foldSubsumedCount(
             List<WhatIfToggles.ToggleOption> applied, Set<String> appliedTokens, String family) {
         if (appliedTokens.contains(family + ".1") && appliedTokens.contains(family + ".2")) {
@@ -199,13 +125,6 @@ public final class OpponentAssumptions {
         }
     }
 
-    /**
-     * The assumed Morale Boost — the same modifier-and-name pair a declared or own-toggled
-     * Morale Boost carries, on the opponent's side. Excluded when the opponent has a
-     * <i>declared</i> Morale Boost (its value is already in the baseline, and a second same-named
-     * play would be illegal — milestone 6's name-level rule), or if the data no longer carries
-     * the modifier.
-     */
     private static AssumptionProvider moraleBoostProvider() {
         return new AssumptionProvider(
                 "o.mb",
@@ -223,11 +142,6 @@ public final class OpponentAssumptions {
                 });
     }
 
-    /**
-     * A space-only ungated count-carrying family option: {@code <token>.<n>} assumes {@code n}
-     * copies. Direct Hit and Shields Holding are space-combat cards, so the ground catalog never
-     * offers them.
-     */
     private static AssumptionProvider countedEffectProvider(
             String familyToken, String cardName, int count, String description) {
         String token = familyToken + "." + count;
@@ -242,7 +156,6 @@ public final class OpponentAssumptions {
                         option(token, label, description, new WhatIfToggles.Contribution.Effect(effect)));
     }
 
-    /** Assumed Fire Team, ground-only and ungated: one reroll of their missed ground dice. */
     private static AssumptionProvider fireTeamProvider() {
         return new AssumptionProvider(
                 "o.ft",
@@ -255,7 +168,6 @@ public final class OpponentAssumptions {
                         new WhatIfToggles.Contribution.Effect(new SimEffect.SelfReroll(1))));
     }
 
-    /** Assumed Emergency Repairs, both combat kinds — the wording follows the scope (mechs sustain). */
     private static AssumptionProvider emergencyRepairsProvider() {
         return new AssumptionProvider(
                 "o.er",
@@ -270,7 +182,6 @@ public final class OpponentAssumptions {
                         new WhatIfToggles.Contribution.Effect(new SimEffect.EmergencyRepairs())));
     }
 
-    /** Their Titans agent: unlocked and unexhausted — leader state is public. Both combat kinds. */
     private static AssumptionProvider titansAgentProvider() {
         return new AssumptionProvider(
                 "o.ta",
@@ -284,10 +195,6 @@ public final class OpponentAssumptions {
                         new WhatIfToggles.Contribution.Effect(new SimEffect.HitCancel(1))));
     }
 
-    /**
-     * Their Munitions Reserves: the {@code munitions} ability and 2+ trade goods, both public.
-     * Space-only — the ability rerolls space-combat dice.
-     */
     private static AssumptionProvider munitionsProvider() {
         return new AssumptionProvider(
                 "o.mr",
@@ -301,7 +208,6 @@ public final class OpponentAssumptions {
                         new WhatIfToggles.Contribution.Effect(new SimEffect.SelfReroll(opponent.getTg() / 2))));
     }
 
-    /** Their Devotion: the {@code devotion} faction ability, public. Space-only (ships die for it). */
     private static AssumptionProvider devotionProvider() {
         return new AssumptionProvider(
                 "o.dev",
@@ -314,14 +220,6 @@ public final class OpponentAssumptions {
                         new WhatIfToggles.Contribution.Effect(new SimEffect.Devotion())));
     }
 
-    /**
-     * Assumed Bunker: ground scope, openers included (the Bombardment volley must be simulated
-     * for the mod to matter), the opponent defending — and the data still carrying Bunker's
-     * modifier. The injected mod is opponent-targeted with {@code forCombatAbility ==
-     * bombardment}, which is exactly what the mapper's hypothetical-mod filters route into the
-     * Bombardment (and Harrow — also bombardment rolls "during this invasion", per the card)
-     * volley composition on the requester's side, and into nothing else.
-     */
     private static AssumptionProvider bunkerProvider() {
         return new AssumptionProvider(
                 "o.bunker",
@@ -337,10 +235,6 @@ public final class OpponentAssumptions {
                         new WhatIfToggles.Contribution.Mod(bunkerModifier())));
     }
 
-    /**
-     * The opponent-side sustain-policy assumption — the counter-play pair of {@code e.dh}.
-     * Space-only, like the Direct Hit it dodges.
-     */
     private static AssumptionProvider noRiskProvider() {
         return new AssumptionProvider(
                 NO_RISK_TOKEN,
@@ -353,12 +247,6 @@ public final class OpponentAssumptions {
                         new WhatIfToggles.Contribution.Policy(SustainPolicy.AVOID_DIRECT_HIT)));
     }
 
-    /**
-     * Bunker's data modifier with the same related-name a declared play would attach: the
-     * temp-persistence opponent-targeted bombardment {@code DIE_MOD} related to the {@code
-     * bunker} action card ({@code minus4_bombard} in the shipped data). {@code null} if the data
-     * no longer carries it — the gate then simply never offers {@code o.bunker}.
-     */
     private static NamedCombatModifierModel bunkerModifier() {
         for (CombatModifierModel modifier : Mapper.getCombatModifiers().values()) {
             String persistence = modifier.getPersistenceType();
@@ -402,7 +290,6 @@ public final class OpponentAssumptions {
         return leader == null ? "Titans Agent" : leader.getName();
     }
 
-    /** Best-effort display label for a token that did not resolve; the raw token as last resort. */
     private static String droppedLabel(String token) {
         if (token == null || token.isBlank()) {
             return "(unknown)";

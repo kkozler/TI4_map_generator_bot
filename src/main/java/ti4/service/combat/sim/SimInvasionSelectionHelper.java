@@ -15,7 +15,6 @@ import ti4.service.combat.CombatRollType;
 import ti4.service.combat.sim.SimOpenerSelectionHelper.ShooterCollection;
 
 final class SimInvasionSelectionHelper {
-
     private SimInvasionSelectionHelper() {}
 
     static ShooterCollection collectBombardmentShooters(SimBoard board, Player attacker) {

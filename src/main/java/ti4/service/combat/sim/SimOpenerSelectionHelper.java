@@ -14,11 +14,9 @@ import ti4.service.combat.CombatRollService;
 import ti4.service.combat.CombatRollType;
 
 final class SimOpenerSelectionHelper {
-
     private SimOpenerSelectionHelper() {}
 
     record ShooterCollection(Map<UnitModel, Integer> bound, Map<UnitModel, Integer> unbound) {
-
         static final ShooterCollection EMPTY = new ShooterCollection(Map.of(), Map.of());
 
         boolean isEmpty() {

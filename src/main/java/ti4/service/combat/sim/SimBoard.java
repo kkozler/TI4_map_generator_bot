@@ -14,7 +14,6 @@ import ti4.helpers.Units.UnitKey;
 import ti4.model.UnitModel;
 
 final class SimBoard {
-
     private final Game game;
     private final Tile tile;
 

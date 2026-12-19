@@ -1,56 +1,5 @@
 package ti4.service.combat.sim;
 
-/**
- * Tallies from a Monte Carlo campaign simulation ({@code CombatSimulator.simulateCampaign}) over
- * {@link #iterations} independent space-then-ground runs.
- *
- * <p><b>Joint classification.</b> Every iteration lands in exactly one of the four joint
- * buckets, so {@code planetsTaken + spaceNotWon + groundLosses + groundMutualAnnihilations ==
- * iterations} always holds:
- *
- * <ul>
- *   <li>{@link #planetsTaken}: the invasion gate opened AND the ground battle was an attacker
- *       win — the only bucket in which the planet changes hands.
- *   <li>{@link #spaceNotWon}: a contested space leg was not won (loss, mutual annihilation, or
- *       stalemate draw) — no invasion ran and no invasion dice were consumed. Always 0 when
- *       {@link #spaceContested} is false.
- *   <li>{@link #groundLosses}: the invasion ran and the defenders' ground forces prevailed.
- *   <li>{@link #groundMutualAnnihilations}: the invasion ran and the ground battle was a draw —
- *       mutual annihilation, or the rare repair-cap/never-hit stalemate — which leaves the
- *       planet with the defender (LRR control: a player retains control until an opponent gains
- *       it).
- * </ul>
- *
- * <p><b>Space-leg counters</b> tally the space leg like a standalone battle. When the campaign
- * had no space leg all three are 0; otherwise they sum to {@link #iterations} (an uncontested
- * gauntlet leg still tallies — trivially attacker wins unless its volleys wiped the fleet).
- *
- * <p><b>Survivor histograms</b> index by number of surviving units, ground legs counting
- * non-{@link SimUnitTags#STRUCTURE_FODDER} units only (the engine's ground scoring basis, so
- * ground expectations are fodder-free by construction). The space histograms sum to the space
- * legs simulated ({@code iterations}, or 0 without a space leg); the ground histograms sum to
- * {@link #invasionsRun()} — they cover ONLY iterations whose invasion actually ran, so the
- * ground expectations are conditional on reaching the ground ("given you get to land, this is
- * what survives"). Renderers wanting unconditional numbers combine them with
- * {@link #spaceNotWon} explicitly.
- *
- * @param iterations number of simulated campaign runs (> 0)
- * @param spaceContested whether a contested space battle gated the invasion (see
- *     {@link SimCampaignSpec#spaceContested()})
- * @param spaceAttackerWins space legs only the attacker survived
- * @param spaceDefenderWins space legs only the defender survived
- * @param spaceDraws space legs both sides lost (or the stalemate fold)
- * @param planetsTaken iterations in which the planet was taken (gate opened, ground won)
- * @param spaceNotWon iterations whose contested space leg was not won (no invasion ran)
- * @param groundLosses iterations whose invasion ran and lost on the ground
- * @param groundMutualAnnihilations iterations whose invasion ran and drew on the ground
- * @param spaceAttackerSurvivorCounts histogram of surviving space attacker units per space leg
- * @param spaceDefenderSurvivorCounts histogram of surviving space defender units per space leg
- * @param groundAttackerSurvivorCounts histogram of surviving (non-fodder) attacker ground
- *     forces per invasion run
- * @param groundDefenderSurvivorCounts histogram of surviving (non-fodder) defender ground
- *     forces per invasion run
- */
 public record CombatSimCampaignResult(
         int iterations,
         boolean spaceContested,
@@ -65,7 +14,6 @@ public record CombatSimCampaignResult(
         int[] spaceDefenderSurvivorCounts,
         int[] groundAttackerSurvivorCounts,
         int[] groundDefenderSurvivorCounts) {
-
     public CombatSimCampaignResult {
         if (iterations <= 0) {
             throw new IllegalArgumentException("iterations must be > 0, got " + iterations);
@@ -122,20 +70,14 @@ public record CombatSimCampaignResult(
         return groundDefenderSurvivorCounts.clone();
     }
 
-    /** Iterations whose invasion actually ran — the ground histograms' normalizer. */
     public int invasionsRun() {
         return planetsTaken + groundLosses + groundMutualAnnihilations;
     }
 
-    /** The headline joint number: P(planet taken) over all iterations. */
     public double planetTakenProbability() {
         return (double) planetsTaken / iterations;
     }
 
-    /**
-     * P(the defender keeps the planet) — the complement of {@link #planetTakenProbability()}:
-     * every not-taken bucket leaves the planet in the defender's hands under LRR control.
-     */
     public double defendersHoldProbability() {
         return (double) (iterations - planetsTaken) / iterations;
     }
@@ -152,28 +94,18 @@ public record CombatSimCampaignResult(
         return (double) spaceDraws / iterations;
     }
 
-    /** Expected surviving space attacker units per space leg (0 without a space leg). */
     public double expectedSpaceAttackerSurvivors() {
         return expectedValue(spaceAttackerSurvivorCounts, spaceAttackerWins + spaceDefenderWins + spaceDraws);
     }
 
-    /** Expected surviving space defender units per space leg (0 without a space leg). */
     public double expectedSpaceDefenderSurvivors() {
         return expectedValue(spaceDefenderSurvivorCounts, spaceAttackerWins + spaceDefenderWins + spaceDraws);
     }
 
-    /**
-     * Expected surviving (non-fodder) attacker ground forces, conditional on the invasion
-     * running (0 when it never ran).
-     */
     public double expectedGroundAttackerSurvivors() {
         return expectedValue(groundAttackerSurvivorCounts, invasionsRun());
     }
 
-    /**
-     * Expected surviving (non-fodder) defender ground forces, conditional on the invasion
-     * running (0 when it never ran).
-     */
     public double expectedGroundDefenderSurvivors() {
         return expectedValue(groundDefenderSurvivorCounts, invasionsRun());
     }

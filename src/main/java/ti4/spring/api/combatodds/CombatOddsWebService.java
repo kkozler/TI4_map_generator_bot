@@ -19,8 +19,7 @@ import ti4.service.combat.odds.CampaignOddsRequest;
 import ti4.service.combat.odds.CombatOddsService;
 import ti4.service.combat.odds.GroundOddsRequest;
 import ti4.service.combat.odds.OddsRequest;
-import ti4.service.combat.odds.OddsResultRenderer;
-import ti4.service.combat.odds.planner.BattlePlannerService;
+import ti4.service.combat.odds.SimEffectLabels;
 import ti4.service.combat.odds.whatif.CombatScope;
 import ti4.service.combat.odds.whatif.OpponentAssumptions;
 import ti4.service.combat.odds.whatif.WhatIfToggles;
@@ -146,9 +145,9 @@ public class CombatOddsWebService {
         int total = 0;
         for (Map.Entry<String, Integer> entry : countsByAsyncId.entrySet()) {
             int count = entry.getValue() == null ? 0 : entry.getValue();
-            if (count < 0 || count > BattlePlannerService.MAX_UNITS_PER_TYPE) {
+            if (count < 0 || count > CombatOddsService.MAX_UNITS_PER_TYPE) {
                 throw CombatOddsRefusedException.badRequest(
-                        "Unit counts must be between 0 and " + BattlePlannerService.MAX_UNITS_PER_TYPE + ".");
+                        "Unit counts must be between 0 and " + CombatOddsService.MAX_UNITS_PER_TYPE + ".");
             }
             UnitModel unit = player.getPriorityUnitByAsyncID(entry.getKey(), null);
             if (unit == null) throw CombatOddsRefusedException.badRequest("Unknown unit: " + entry.getKey() + ".");
@@ -327,7 +326,7 @@ public class CombatOddsWebService {
     private static List<String> modelledLabels(List<CombatSimStateMapper.SimBattleSpec> specs, boolean attackerSide) {
         Set<String> labels = new LinkedHashSet<>();
         for (CombatSimStateMapper.SimBattleSpec spec : specs) {
-            labels.addAll(OddsResultRenderer.autoModeledSideLabels(
+            labels.addAll(SimEffectLabels.sideLabels(
                     (attackerSide ? spec.attackerEffects() : spec.defenderEffects()).effects(),
                     spec.volleySpecs().stream()
                             .anyMatch(volley -> volley.phase() == SimPhase.START_OF_COMBAT
@@ -349,7 +348,7 @@ public class CombatOddsWebService {
                 result.iterations());
     }
 
-    private static CombatOddsResponse.Result groundResult(OddsResultRenderer.GroundOddsFigures figures) {
+    private static CombatOddsResponse.Result groundResult(CombatOddsService.GroundOddsFigures figures) {
         CombatSimResult result = figures.result();
         return new CombatOddsResponse.Result(
                 result.attackerWinProbability(),
