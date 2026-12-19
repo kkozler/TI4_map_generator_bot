@@ -131,6 +131,11 @@ Request:
 - `units` and `damaged` are keyed by the unit's async id (`dn`, `ff`, `gf`, `mf`, …), the key
   the New UI's `UnitRow` already carries. The New UI fills them from the board and the
   attacker picks; the player can edit them.
+  `units` holds combatants only: ships for `SPACE`, ground forces for `GROUND`, both for
+  `CAMPAIGN`, where the bot splits each side by unit type into its space and ground parts.
+  Structures, space cannon and bombardment come from the board, not the request.
+- `toggles` and `assumptions` list exactly the switches that are on; an empty list means all
+  off. Each returned switch's `on` echoes the request.
 - The requester must be the attacker or the defender (HTTP 422 otherwise). Third-party "what if
   A attacks B" questions are a later extension.
 
@@ -148,6 +153,9 @@ Response:
   "unmodeled": ["..."]
 }
 ```
+
+Probabilities (`attackerWins`, `defenderWins`, `draws`, `planetTaken`) are fractions from 0 to
+1; survivors are expected unit counts. `planetTaken` is null for `SPACE`.
 
 `unmodeled` names effects present in the battle that the sim ignores, so the player knows what
 the estimate leaves out.
