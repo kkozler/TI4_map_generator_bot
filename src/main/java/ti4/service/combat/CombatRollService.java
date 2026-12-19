@@ -152,6 +152,11 @@ import tools.jackson.core.type.TypeReference;
 @UtilityClass
 public class CombatRollService {
 
+    private static final Map<String, String> ARTICLES_OF_WAR_NOTICE_KEYS = Map.of(
+            "naaz_mech_space", "combat.notes.articlesOfWar.naazMech",
+            "xxcha_mech", "combat.notes.articlesOfWar.xxchaMech",
+            "l1z1x_mech", "combat.notes.articlesOfWar.l1z1xMech");
+
     public void sendSpaceCannonOffenceHitAssignment(
             Game game,
             Player player,
@@ -543,48 +548,7 @@ public class CombatRollService {
         Player opponent = targetPlayer;
 
         Map<Pair<UnitModel, UnitHolder>, Integer> playerUnitsByQuantity =
-                getUnitsInCombatByHolder(tile, combatOnHolder, player, event, rollType, game);
-        if (rollType != CombatRollType.combatround) {
-            playerUnitsByQuantity
-                    .entrySet()
-                    .removeIf(entry -> ThurvialiUnitHandler.isStructureUnitAbilitySuppressed(
-                            player, entry.getKey().getRight(), entry.getKey().getLeft()));
-        }
-        if (selectedUnits != null) {
-            playerUnitsByQuantity = new LinkedHashMap<>(selectedUnits);
-            if (rollType != CombatRollType.combatround) {
-                playerUnitsByQuantity
-                        .entrySet()
-                        .removeIf(entry -> ThurvialiUnitHandler.isStructureUnitAbilitySuppressed(
-                                player,
-                                entry.getKey().getRight(),
-                                entry.getKey().getLeft()));
-            }
-        }
-        if (rollType == CombatRollType.AFB && player.hasRelic("metalivoidarmaments")) {
-            playerUnitsByQuantity.put(new ImmutablePair<>(getMetaliAFBUnit(player), combatOnHolder), 1);
-        }
-        if (rollType == CombatRollType.AFB
-                && player.hasRelic("superweaponglatison")
-                && tile == ButtonHelperAbilities.getLocationOfSuperweapon(game, "glatison")) {
-            playerUnitsByQuantity.put(new ImmutablePair<>(getGlatisonAfbUnit(player), combatOnHolder), 1);
-        }
-        if (rollType == CombatRollType.AFB && player.hasTech("tf-projectionofpow")) {
-            playerUnitsByQuantity.put(new ImmutablePair<>(getProjectionUnit(player, true), combatOnHolder), 1);
-        }
-        if (player.hasAbility("projection_of_power")) {
-            boolean adj = false;
-            for (Tile tile2 : ButtonHelper.getTilesOfPlayersSpecificUnits(game, player, UnitType.Spacedock)) {
-                if (FoWHelper.getAdjacentTiles(game, tile2.getPosition(), player, false, true)
-                        .contains(tile.getPosition())) {
-                    adj = true;
-                    break;
-                }
-            }
-            if (adj) {
-                playerUnitsByQuantity.put(new ImmutablePair<>(getProjectionUnit(player, false), combatOnHolder), 1);
-            }
-        }
+                getRollingUnits(tile, combatOnHolder, player, event, rollType, game, selectedUnits);
         if (rollType == CombatRollType.combatround && player.hasActiveBreakthrough("zelianbt")) {
             for (UnitHolder uH : tile.getPlanetUnitHolders()) {
                 if (player.getPlanetsAllianceMode().contains(uH.getName())
@@ -670,37 +634,16 @@ public class CombatRollService {
             }
         }
 
-        if (ButtonHelper.isLawInPlay(game, "articles_war")) {
+        for (String suppressedAlias : getAliasesSuppressedByArticlesOfWar(game, rollType)) {
             if (playerUnitsByQuantity.keySet().stream()
-                    .anyMatch(pair -> "naaz_mech_space".equals(pair.getLeft().getAlias()))) {
+                    .anyMatch(pair -> suppressedAlias.equals(pair.getLeft().getAlias()))) {
                 playerUnitsByQuantity = new LinkedHashMap<>(playerUnitsByQuantity.entrySet().stream()
                         .filter(e ->
-                                !"naaz_mech_space".equals(e.getKey().getLeft().getAlias()))
+                                !suppressedAlias.equals(e.getKey().getLeft().getAlias()))
                         .collect(orderedToMap(Map.Entry::getKey, Map.Entry::getValue)));
                 MessageHelper.sendMessageToChannel(
-                        event.getMessageChannel(), notice(Msg.of("combat.notes.articlesOfWar.naazMech"), player));
-            }
-            if (rollType == CombatRollType.SpaceCannonDefence || rollType == CombatRollType.SpaceCannonOffence) {
-                if (playerUnitsByQuantity.keySet().stream()
-                        .anyMatch(pair -> "xxcha_mech".equals(pair.getLeft().getAlias()))) {
-                    playerUnitsByQuantity = new LinkedHashMap<>(playerUnitsByQuantity.entrySet().stream()
-                            .filter(e ->
-                                    !"xxcha_mech".equals(e.getKey().getLeft().getAlias()))
-                            .collect(orderedToMap(Map.Entry::getKey, Map.Entry::getValue)));
-                    MessageHelper.sendMessageToChannel(
-                            event.getMessageChannel(), notice(Msg.of("combat.notes.articlesOfWar.xxchaMech"), player));
-                }
-            }
-            if (rollType == CombatRollType.bombardment) {
-                if (playerUnitsByQuantity.keySet().stream()
-                        .anyMatch(pair -> "l1z1x_mech".equals(pair.getLeft().getAlias()))) {
-                    playerUnitsByQuantity = new LinkedHashMap<>(playerUnitsByQuantity.entrySet().stream()
-                            .filter(e ->
-                                    !"l1z1x_mech".equals(e.getKey().getLeft().getAlias()))
-                            .collect(orderedToMap(Map.Entry::getKey, Map.Entry::getValue)));
-                    MessageHelper.sendMessageToChannel(
-                            event.getMessageChannel(), notice(Msg.of("combat.notes.articlesOfWar.l1z1xMech"), player));
-                }
+                        event.getMessageChannel(),
+                        notice(Msg.of(ARTICLES_OF_WAR_NOTICE_KEYS.get(suppressedAlias)), player));
             }
         }
 
@@ -3377,6 +3320,84 @@ public class CombatRollService {
         return opponent;
     }
 
+    public static List<String> getAliasesSuppressedByArticlesOfWar(Game game, CombatRollType rollType) {
+        if (!ButtonHelper.isLawInPlay(game, "articles_war")) {
+            return List.of();
+        }
+        List<String> aliases = new ArrayList<>(List.of("naaz_mech_space"));
+        if (rollType == CombatRollType.SpaceCannonDefence || rollType == CombatRollType.SpaceCannonOffence) {
+            aliases.add("xxcha_mech");
+        }
+        if (rollType == CombatRollType.bombardment) {
+            aliases.add("l1z1x_mech");
+        }
+        return aliases;
+    }
+
+    public static Map<Pair<UnitModel, UnitHolder>, Integer> getRollingUnits(
+            Tile tile,
+            UnitHolder combatOnHolder,
+            Player player,
+            GenericInteractionCreateEvent event,
+            CombatRollType rollType,
+            Game game) {
+        return getRollingUnits(tile, combatOnHolder, player, event, rollType, game, null);
+    }
+
+    private static Map<Pair<UnitModel, UnitHolder>, Integer> getRollingUnits(
+            Tile tile,
+            UnitHolder combatOnHolder,
+            Player player,
+            GenericInteractionCreateEvent event,
+            CombatRollType rollType,
+            Game game,
+            Map<Pair<UnitModel, UnitHolder>, Integer> selectedUnits) {
+        Map<Pair<UnitModel, UnitHolder>, Integer> playerUnitsByQuantity =
+                getUnitsInCombatByHolder(tile, combatOnHolder, player, event, rollType, game);
+        if (rollType != CombatRollType.combatround) {
+            playerUnitsByQuantity
+                    .entrySet()
+                    .removeIf(entry -> ThurvialiUnitHandler.isStructureUnitAbilitySuppressed(
+                            player, entry.getKey().getRight(), entry.getKey().getLeft()));
+        }
+        if (selectedUnits != null) {
+            playerUnitsByQuantity = new LinkedHashMap<>(selectedUnits);
+            if (rollType != CombatRollType.combatround) {
+                playerUnitsByQuantity
+                        .entrySet()
+                        .removeIf(entry -> ThurvialiUnitHandler.isStructureUnitAbilitySuppressed(
+                                player,
+                                entry.getKey().getRight(),
+                                entry.getKey().getLeft()));
+            }
+        }
+        if (rollType == CombatRollType.AFB && player.hasRelic("metalivoidarmaments")) {
+            playerUnitsByQuantity.put(new ImmutablePair<>(getMetaliAFBUnit(player), combatOnHolder), 1);
+        }
+        if (rollType == CombatRollType.AFB
+                && player.hasRelic("superweaponglatison")
+                && tile == ButtonHelperAbilities.getLocationOfSuperweapon(game, "glatison")) {
+            playerUnitsByQuantity.put(new ImmutablePair<>(getGlatisonAfbUnit(player), combatOnHolder), 1);
+        }
+        if (rollType == CombatRollType.AFB && player.hasTech("tf-projectionofpow")) {
+            playerUnitsByQuantity.put(new ImmutablePair<>(getProjectionUnit(player, true), combatOnHolder), 1);
+        }
+        if (player.hasAbility("projection_of_power")) {
+            boolean adj = false;
+            for (Tile tile2 : ButtonHelper.getTilesOfPlayersSpecificUnits(game, player, UnitType.Spacedock)) {
+                if (FoWHelper.getAdjacentTiles(game, tile2.getPosition(), player, false, true)
+                        .contains(tile.getPosition())) {
+                    adj = true;
+                    break;
+                }
+            }
+            if (adj) {
+                playerUnitsByQuantity.put(new ImmutablePair<>(getProjectionUnit(player, false), combatOnHolder), 1);
+            }
+        }
+        return playerUnitsByQuantity;
+    }
+
     public static Map<Pair<UnitModel, UnitHolder>, Integer> getUnitsInCombatByHolder(
             Tile tile,
             UnitHolder unitHolder,
@@ -3835,7 +3856,7 @@ public class CombatRollService {
                     starfallFakeUnit.setFaction(player.getFaction());
                     unitsOnTile.put(new ImmutablePair<>(starfallFakeUnit, spaceHolder), count);
                 }
-            } else {
+            } else if (event != null) {
                 MessageHelper.sendMessageToChannel(
                         event.getMessageChannel(),
                         player.getFactionEmoji()
