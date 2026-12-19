@@ -884,7 +884,7 @@ export const FIXTURES: FixtureSpec[] = [
   {
     id: 'pipe-10-sol-carrier2',
     description:
-      "Two upgraded Sol carriers and two fighters against three cruisers. ti4calc's getUnitUpgrade prefers a matching faction tech over the generic upgrade (core/battleeffect/unitUpgrades.ts:148-158), so `unitUpgrades: {carrier: true}` on Sol resolves to Advanced Carrier II — a base carrier (9 x1) that gains SUSTAIN DAMAGE. The bot must reach the same unit from the `ac2` tech, and the fixture's ~35-point win-rate gap against the un-upgraded control (75.2% vs 40.6%) is all sustain. Sol's two auto-applied `type: 'faction'` entries are inert here: the flagship transform has no flagship to transform and the infantry transform is place 'ground'. NOTE the model id in the golden: the bot resolves `ac2` through `Mapper.getUnitModelByTechUpgrade`, a `findFirst()` over an unordered map, and lands on the Black Spectrum homebrew twin `bsp_sol_carrier2` rather than `sol_carrier2` — identical combat stats (cost 3, combat 9 x1, SUSTAIN DAMAGE, direct-hittable), so the battle is the one this fixture describes either way, but the id is the arbitrary one. Reported upstream rather than worked around here: pinning it is the point of a golden.",
+      "Two upgraded Sol carriers and two fighters against three cruisers. ti4calc's getUnitUpgrade prefers a matching faction tech over the generic upgrade (core/battleeffect/unitUpgrades.ts:148-158), so `unitUpgrades: {carrier: true}` on Sol resolves to Advanced Carrier II — a base carrier (9 x1) that gains SUSTAIN DAMAGE. The bot must reach the same unit from the `ac2` tech, and the fixture's ~35-point win-rate gap against the un-upgraded control (75.2% vs 40.6%) is all sustain. Sol's two auto-applied `type: 'faction'` entries are inert here: the flagship transform has no flagship to transform and the infantry transform is place 'ground'. NOTE the model id in the golden: the bot resolves `ac2` through `Mapper.getUnitModelByTechUpgrade`, a `findFirst()` over an unordered map, so the id is whichever of `sol_carrier2` and its Black Spectrum homebrew twin `bsp_sol_carrier2` the map yields first (today `sol_carrier2`). Both have identical combat stats (cost 3, combat 9 x1, SUSTAIN DAMAGE, direct-hittable), so the battle is the one this fixture describes either way. Reported upstream rather than worked around here: pinning it is the point of a golden.",
     place: 'space',
     attacker: side({ carrier: 2, fighter: 2 }, { faction: 'Sol', unitUpgrades: { carrier: true } }),
     defender: side({ cruiser: 3 }),
@@ -898,7 +898,7 @@ export const FIXTURES: FixtureSpec[] = [
           'kind=SPACE',
           'bombardmentBlock shield=false conventions=false',
           'attacker.group fighter x2 dice=1 extra=0 hitsOn=9 first=9 sustain=false damaged=0 fighter=true ship=true cost=0.5 tags=-',
-          'attacker.group bsp_sol_carrier2 x2 dice=1 extra=0 hitsOn=9 first=9 sustain=true damaged=0 fighter=false ship=true cost=3.0 tags=-',
+          'attacker.group sol_carrier2 x2 dice=1 extra=0 hitsOn=9 first=9 sustain=true damaged=0 fighter=false ship=true cost=3.0 tags=-',
           'defender.group cruiser x3 dice=1 extra=0 hitsOn=7 first=7 sustain=false damaged=0 fighter=false ship=true cost=2.0 tags=DEVOTION_FODDER',
           'attacker.effects=[]',
           'attacker.sustainPolicy=RISK_DIRECT_HIT',

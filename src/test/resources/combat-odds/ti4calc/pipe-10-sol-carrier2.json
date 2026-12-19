@@ -28,7 +28,7 @@
       "kind=SPACE",
       "bombardmentBlock shield=false conventions=false",
       "attacker.group fighter x2 dice=1 extra=0 hitsOn=9 first=9 sustain=false damaged=0 fighter=true ship=true cost=0.5 tags=-",
-      "attacker.group bsp_sol_carrier2 x2 dice=1 extra=0 hitsOn=9 first=9 sustain=true damaged=0 fighter=false ship=true cost=3.0 tags=-",
+      "attacker.group sol_carrier2 x2 dice=1 extra=0 hitsOn=9 first=9 sustain=true damaged=0 fighter=false ship=true cost=3.0 tags=-",
       "defender.group cruiser x3 dice=1 extra=0 hitsOn=7 first=7 sustain=false damaged=0 fighter=false ship=true cost=2.0 tags=DEVOTION_FODDER",
       "attacker.effects=[]",
       "attacker.sustainPolicy=RISK_DIRECT_HIT",
@@ -43,12 +43,12 @@
     "surface": "SPACE_WITH_OPENERS",
     "tile": "19"
   },
-  "description": "Two upgraded Sol carriers and two fighters against three cruisers. ti4calc's getUnitUpgrade prefers a matching faction tech over the generic upgrade (core/battleeffect/unitUpgrades.ts:148-158), so `unitUpgrades: {carrier: true}` on Sol resolves to Advanced Carrier II — a base carrier (9 x1) that gains SUSTAIN DAMAGE. The bot must reach the same unit from the `ac2` tech, and the fixture's ~35-point win-rate gap against the un-upgraded control (75.2% vs 40.6%) is all sustain. Sol's two auto-applied `type: 'faction'` entries are inert here: the flagship transform has no flagship to transform and the infantry transform is place 'ground'. NOTE the model id in the golden: the bot resolves `ac2` through `Mapper.getUnitModelByTechUpgrade`, a `findFirst()` over an unordered map, and lands on the Black Spectrum homebrew twin `bsp_sol_carrier2` rather than `sol_carrier2` — identical combat stats (cost 3, combat 9 x1, SUSTAIN DAMAGE, direct-hittable), so the battle is the one this fixture describes either way, but the id is the arbitrary one. Reported upstream rather than worked around here: pinning it is the point of a golden.",
+  "description": "Two upgraded Sol carriers and two fighters against three cruisers. ti4calc's getUnitUpgrade prefers a matching faction tech over the generic upgrade (core/battleeffect/unitUpgrades.ts:148-158), so `unitUpgrades: {carrier: true}` on Sol resolves to Advanced Carrier II — a base carrier (9 x1) that gains SUSTAIN DAMAGE. The bot must reach the same unit from the `ac2` tech, and the fixture's ~35-point win-rate gap against the un-upgraded control (75.2% vs 40.6%) is all sustain. Sol's two auto-applied `type: 'faction'` entries are inert here: the flagship transform has no flagship to transform and the infantry transform is place 'ground'. NOTE the model id in the golden: the bot resolves `ac2` through `Mapper.getUnitModelByTechUpgrade`, a `findFirst()` over an unordered map, so the id is whichever of `sol_carrier2` and its Black Spectrum homebrew twin `bsp_sol_carrier2` the map yields first (today `sol_carrier2`). Both have identical combat stats (cost 3, combat 9 x1, SUSTAIN DAMAGE, direct-hittable), so the battle is the one this fixture describes either way. Reported upstream rather than worked around here: pinning it is the point of a golden.",
   "divergence": null,
   "engineComparable": false,
   "engineIncomparableReason": "Table A maps a ti4calc unit type to ONE bot model id per upgrade state — `carrier` + upgrade is `carrier2`, the generic Carrier II, which does not sustain. ti4calc resolves the same declaration through the faction, to Sol's Advanced Carrier II, which does. That is the same faction-versus-unit-type split Table C already carves out for the flagship, and extending it to every upgradeable type is a translator design change, not a fixture. The matrix's faction tier avoids the collision by keeping `unitUpgrades` empty; this fixture walks into it on purpose, because a faction unit upgrade is precisely what the bot's tech->unit wiring has to get right.",
   "generator": {
-    "generatedAt": "2026-08-02T06:26:00.331Z",
+    "generatedAt": "2026-12-19T00:44:52.986Z",
     "iterations": 1000000,
     "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
     "ti4calcDirty": [
@@ -60,22 +60,22 @@
   "id": "pipe-10-sol-carrier2",
   "place": "space",
   "result": {
-    "attacker": 752396,
+    "attacker": 752347,
     "attackerSurvivers": {
-      "C-": 65460,
-      "C-C-": 124915,
-      "C-C-f": 188456,
-      "C-C-ff": 203514,
-      "CC-ff": 131201,
-      "CCff": 38850
+      "C-": 65979,
+      "C-C-": 124146,
+      "C-C-f": 188499,
+      "C-C-ff": 203925,
+      "CC-ff": 130832,
+      "CCff": 38966
     },
-    "defender": 229701,
+    "defender": 229704,
     "defenderSurvivers": {
-      "c": 93111,
-      "cc": 94463,
-      "ccc": 42127
+      "c": 92961,
+      "cc": 94755,
+      "ccc": 41988
     },
-    "draw": 17903,
+    "draw": 17949,
     "numberOfRolls": 1000000
   },
   "spec": {
