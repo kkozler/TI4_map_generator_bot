@@ -150,15 +150,17 @@ Response:
   "toggles":     [{ "token": "ac:moraleboost", "label": "Morale Boost", "description": "...", "on": true }],
   "assumptions": [{ "token": "ac:directhit",   "label": "Direct Hit",   "description": "...", "on": true }],
   "dropped": ["..."],
-  "unmodeled": ["..."]
+  "modelled": { "attacker": ["Mentak Ambush"], "defender": ["Duranium Armor"] }
 }
 ```
 
 Probabilities (`attackerWins`, `defenderWins`, `draws`, `planetTaken`) are fractions from 0 to
 1; survivors are expected unit counts. `planetTaken` is null for `SPACE`.
 
-`unmodeled` names effects present in the battle that the sim ignores, so the player knows what
-the estimate leaves out.
+`dropped` lists requested tokens the bot could not apply. `modelled` names, per side, the effects
+the sim detected and applies without a switch (abilities, techs, flagship and volley effects), so
+the player can see what the estimate already includes. The panel adds a fixed note on what it
+leaves out: some abilities the bot resolves through its own buttons, and retreats.
 
 ## Performance
 
@@ -204,4 +206,8 @@ without retries.
 - Retreat: no retreat modelling; a "retreat after round N" switch is a candidate.
 - Spectators and third parties: allow non-FoW spectators with public-only inputs?
 - Fog of War: what the requester may see of an opponent in fog.
+- Campaign switches apply to the invasion only, and the offered list is the ground list: a space
+  card such as Morale Boost in the space leg of a campaign is not offered.
+- Hypothetical attackers are treated as the active player, so effects keyed to the active
+  player (Antimass Deflectors against them, Starfall Gunnery) apply.
 - Compute budget in production: per-user rate limit if the read lock or CPU shows contention.
