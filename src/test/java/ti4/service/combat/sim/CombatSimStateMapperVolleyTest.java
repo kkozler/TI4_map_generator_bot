@@ -211,7 +211,7 @@ class CombatSimStateMapperVolleyTest extends BaseTi4Test {
         assertEquals("spacedock", dock.unitId());
         assertEquals(1, dock.quantity(), "Experimental Battlestation: one dock fires, however many stand");
         assertEquals(3, dock.dicePerUnit());
-        assertEquals(5, dock.hitsOn());
+        assertEquals(6, dock.hitsOn(), "EBS 5, and Sol's Antimass Deflectors apply: the attacker is the active player");
         assertFalse(dock.boundToCombatUnits());
         assertEquals(
                 mentak.getFaction(),

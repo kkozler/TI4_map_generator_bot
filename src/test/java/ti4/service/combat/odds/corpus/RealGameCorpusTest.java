@@ -30,13 +30,14 @@ import ti4.game.Player;
 import ti4.game.Tile;
 import ti4.game.persistence.TestGameHarness;
 import ti4.helpers.ButtonHelper;
+import ti4.helpers.ButtonHelperModifyUnits;
 import ti4.helpers.Constants;
+import ti4.helpers.FoWHelper;
 import ti4.helpers.Storage;
 import ti4.json.JsonMapperManager;
 import ti4.service.combat.odds.CombatOddsService;
 import ti4.service.combat.odds.GroundOddsRequest;
 import ti4.service.combat.odds.OddsRequest;
-import ti4.service.combat.odds.inflow.InFlowOddsService;
 import ti4.service.combat.sim.CombatSimResult;
 import ti4.service.combat.sim.CombatSimStateMapper;
 import ti4.service.combat.sim.SimSideInput;
@@ -60,7 +61,7 @@ import tools.jackson.databind.JsonNode;
  *   <li><b>Silent scenario loss.</b> The golden records exactly which combats each save yields;
  *       a save that stops producing one (or starts producing an extra) fails just as hard as a
  *       changed number, because a vanished combat is a regression in the enumeration mirrors
- *       ({@link InFlowOddsService}), not a harmless diff.
+ *       (({@link #combatStartCombatants} and friends, which track {@code StartCombatService})), not a harmless diff.
  *   <li><b>Numeric drift.</b> Exact golden equality on the {@code (attackerWins, defenderWins,
  *       draws)} integer triple of every scenario — the sim is deterministic given a seed, so any
  *       change to mapping, modifiers, effect detection or the engine's roll consumption order
@@ -200,9 +201,9 @@ class RealGameCorpusTest extends BaseTi4Test {
      */
     private static void sweepRealSpaceCombats(Game game, List<Tile> tiles, List<Scenario> scenarios) {
         for (Tile tile : tiles) {
-            Optional<InFlowOddsService.Combatants> combatants = InFlowOddsService.combatStartCombatants(game, tile);
+            Optional<Combatants> combatants = combatStartCombatants(game, tile);
             if (combatants.isEmpty()) continue;
-            InFlowOddsService.Combatants pair = combatants.get();
+            Combatants pair = combatants.get();
             String id = "space:" + tile.getPosition();
             OddsRequest request = new OddsRequest(
                     game,
@@ -223,14 +224,13 @@ class RealGameCorpusTest extends BaseTi4Test {
      */
     private static void sweepRealGroundCombats(Game game, List<Tile> tiles, List<Scenario> scenarios) {
         for (Tile tile : tiles) {
-            List<Planet> contested = InFlowOddsService.contestedGroundPlanets(game, tile).stream()
+            List<Planet> contested = contestedGroundPlanets(game, tile).stream()
                     .sorted(Comparator.comparing(Planet::getName))
                     .toList();
             for (Planet planet : contested) {
-                Optional<InFlowOddsService.Combatants> combatants =
-                        InFlowOddsService.groundCombatCombatants(game, planet);
+                Optional<Combatants> combatants = groundCombatCombatants(game, planet);
                 if (combatants.isEmpty()) continue;
-                InFlowOddsService.Combatants pair = combatants.get();
+                Combatants pair = combatants.get();
                 GroundOddsRequest request = new GroundOddsRequest(
                         game,
                         tile,
@@ -280,7 +280,7 @@ class RealGameCorpusTest extends BaseTi4Test {
 
     /**
      * The landing preview's hypothetical invasion, on the first planet (in sweep order) that
-     * opposes some invader — {@link InFlowOddsService#landingDefender} yields either a ground-force
+     * opposes some invader — {@link #landingDefender} yields either a ground-force
      * holder or, on a structures-only planet, the owner whose Space Cannon Defence still fires.
      * One scenario per save: this tier is a smoke test of the landing assembly, not a sweep.
      */
@@ -291,7 +291,7 @@ class RealGameCorpusTest extends BaseTi4Test {
                     .toList();
             for (Planet planet : planets) {
                 for (Player invader : players) {
-                    Optional<Player> defender = InFlowOddsService.landingDefender(game, planet, invader);
+                    Optional<Player> defender = landingDefender(game, planet, invader);
                     if (defender.isEmpty()) continue;
                     String id = "landing:" + tile.getPosition() + ":" + planet.getName();
                     GroundOddsRequest request = new GroundOddsRequest(
@@ -460,5 +460,88 @@ class RealGameCorpusTest extends BaseTi4Test {
         } catch (IOException e) {
             throw new UncheckedIOException("Unable to read golden resource: " + resource, e);
         }
+    }
+
+    /** The two sides of a combat that would (or did) start. */
+    private record Combatants(Player attacker, Player defender) {}
+
+    /**
+     * Mirrors {@code StartCombatService.spaceCombatCheck}'s combatant derivation: the active
+     * player when among those with ships in the system (else the first such player) attacks the
+     * first non-allied other player with ships there.
+     */
+    private static Optional<Combatants> combatStartCombatants(Game game, Tile tile) {
+        List<Player> playersWithShipsInSystem = ButtonHelper.getPlayersWithShipsInTheSystem(game, tile);
+        if (playersWithShipsInSystem.size() <= 1) {
+            return Optional.empty();
+        }
+        Player attacker = playersWithShipsInSystem.contains(game.getActivePlayer())
+                ? game.getActivePlayer()
+                : playersWithShipsInSystem.getFirst();
+        return playersWithShipsInSystem.stream()
+                .filter(other -> attacker != other && !attacker.isPlayerMemberOfAlliance(other))
+                .findFirst()
+                .map(defender -> new Combatants(attacker, defender));
+    }
+
+    /**
+     * Mirrors {@code StartCombatService}'s ground-combat pair derivation: players with ground
+     * forces on the planet in player order (skipping allies of the first), the active player
+     * preferred as attacker and the planet's controller as defender.
+     */
+    private static Optional<Combatants> groundCombatCombatants(Game game, Planet planet) {
+        List<Player> playersWithGF = new ArrayList<>();
+        for (Player player : game.getRealPlayersNDummies()) {
+            if (ButtonHelperModifyUnits.doesPlayerHaveGfOnPlanet(planet, player)
+                    && (playersWithGF.isEmpty()
+                            || !playersWithGF.getFirst().getAllianceMembers().contains(player.getFaction()))) {
+                playersWithGF.add(player);
+            }
+        }
+        if (playersWithGF.size() < 2) {
+            return Optional.empty();
+        }
+        Player attacker = playersWithGF.get(0);
+        Player defender = playersWithGF.get(1);
+        Player active = game.getActivePlayer();
+        if (active != null && playersWithGF.contains(active)) {
+            attacker = active;
+            if (defender == attacker) {
+                defender = playersWithGF.getFirst();
+            }
+        }
+        for (Player player : playersWithGF) {
+            if (player.getPlanets().contains(planet.getName()) && player != attacker) {
+                defender = player;
+            }
+        }
+        return Optional.of(new Combatants(attacker, defender));
+    }
+
+    private static List<Planet> contestedGroundPlanets(Game game, Tile tile) {
+        return tile.getPlanetUnitHolders().stream()
+                .filter(planet -> groundCombatCombatants(game, planet).isPresent())
+                .toList();
+    }
+
+    /**
+     * The first non-allied other player with ground forces on the planet, or failing that the
+     * first with any units there (a structures-only planet whose Space Cannon Defence still
+     * fires).
+     */
+    private static Optional<Player> landingDefender(Game game, Planet planet, Player invader) {
+        Player structuresOwner = null;
+        for (Player player : game.getRealPlayersNDummies()) {
+            if (player == invader || invader.isPlayerMemberOfAlliance(player)) {
+                continue;
+            }
+            if (ButtonHelperModifyUnits.doesPlayerHaveGfOnPlanet(planet, player)) {
+                return Optional.of(player);
+            }
+            if (structuresOwner == null && FoWHelper.playerHasUnitsOnPlanet(player, planet)) {
+                structuresOwner = player;
+            }
+        }
+        return Optional.ofNullable(structuresOwner);
     }
 }

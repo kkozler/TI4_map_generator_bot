@@ -7,7 +7,6 @@ import static org.mockito.Mockito.mockStatic;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.apache.commons.lang3.tuple.Pair;
 import org.mockito.MockedStatic;
 import ti4.contest.replay.core.CombatRollPayload;
@@ -16,13 +15,10 @@ import ti4.game.Planet;
 import ti4.game.Player;
 import ti4.game.Tile;
 import ti4.game.UnitHolder;
-import ti4.helpers.ButtonHelper;
 import ti4.helpers.CombatModHelper;
 import ti4.helpers.CombatTempModHelper;
 import ti4.helpers.Constants;
 import ti4.helpers.DiceHelper;
-import ti4.helpers.FoWHelper;
-import ti4.helpers.Units.UnitType;
 import ti4.model.NamedCombatModifierModel;
 import ti4.model.TileModel;
 import ti4.model.UnitModel;
@@ -51,10 +47,8 @@ import ti4.model.UnitModel;
  * effect (:933-946) lives in {@code secondHalfOfCombatRoll} ABOVE the layer this driver calls, so
  * no spoofed roll can ever exhaust a planet.
  *
- * <p>Public so the sim-package oracle tests can drive it too: this class must live in
- * {@code ti4.service.combat} for package access to the {@code CombatRollService} internals, while
- * the collector-equality oracles live in {@code ti4.service.combat.sim} for package access to
- * {@code SimOpenerSelectionHelper}/{@code SimInvasionSelectionHelper}.
+ * <p>Public so the sim-package oracle tests can drive it too: this class lives in
+ * {@code ti4.service.combat} for package access to {@code rollForUnitsWithResult}.
  */
 public final class SpoofedRealRollDriver {
 
@@ -120,13 +114,11 @@ public final class SpoofedRealRollDriver {
     }
 
     /**
-     * The shared selection + roll body, replicating {@code secondHalfOfCombatRoll} for the given
-     * holder and roll type: holder-parameterized unit collection, the synthetic AFB injections
-     * (on top of the selection, before rolling; the projection_of_power ability injection is not
-     * rollType-gated there — replicated faithfully), the Articles-of-War strips (:307-342,
-     * message sends skipped), then modifiers, temp-mod initialization and
-     * {@code rollForUnitsWithResult} — all against {@code combatOnHolder}, exactly as the real
-     * path threads it.
+     * The shared selection + roll body of {@code secondHalfOfCombatRoll} for the given holder and
+     * roll type: {@code CombatRollService.getRollingUnits} (collection plus the synthetic AFB
+     * injections), the Articles-of-War strips (message sends skipped), then modifiers, temp-mod
+     * initialization and {@code rollForUnitsWithResult} — all against {@code combatOnHolder},
+     * exactly as the real path threads it.
      */
     private static CombatRollService.CombatRollResult roll(
             Game game, Tile tile, UnitHolder combatOnHolder, Player player, Player opponent, CombatRollType rollType) {
@@ -137,41 +129,9 @@ public final class SpoofedRealRollDriver {
                     + (combatOnHolder == null ? null : combatOnHolder.getName()));
         }
         Map<Pair<UnitModel, UnitHolder>, Integer> playerUnits =
-                CombatRollService.getUnitsInCombatByHolder(tile, combatOnHolder, player, null, rollType, game);
-        if (rollType == CombatRollType.AFB && player.hasRelic("metalivoidarmaments")) {
-            playerUnits.put(new ImmutablePair<>(CombatRollService.getMetaliAFBUnit(player), combatOnHolder), 1);
-        }
-        if (rollType == CombatRollType.AFB && player.hasTech("tf-projectionofpow")) {
-            playerUnits.put(new ImmutablePair<>(CombatRollService.getProjectionUnit(player, true), combatOnHolder), 1);
-        }
-        if (player.hasAbility("projection_of_power")) {
-            boolean adjacentDock =
-                    ButtonHelper.getTilesOfPlayersSpecificUnits(game, player, UnitType.Spacedock).stream()
-                            .anyMatch(dockTile -> FoWHelper.getAdjacentTiles(
-                                            game, dockTile.getPosition(), player, false, true)
-                                    .contains(tile.getPosition()));
-            if (adjacentDock) {
-                playerUnits.put(
-                        new ImmutablePair<>(CombatRollService.getProjectionUnit(player, false), combatOnHolder), 1);
-            }
-        }
-        // Articles of War strips, replicated from secondHalfOfCombatRoll:307-342 (the real code
-        // additionally sends an informational message per strip; display only, skipped here).
-        if (ButtonHelper.isLawInPlay(game, "articles_war")) {
-            playerUnits
-                    .keySet()
-                    .removeIf(pair -> "naaz_mech_space".equals(pair.getLeft().getAlias()));
-            if (rollType == CombatRollType.SpaceCannonDefence || rollType == CombatRollType.SpaceCannonOffence) {
-                playerUnits
-                        .keySet()
-                        .removeIf(pair -> "xxcha_mech".equals(pair.getLeft().getAlias()));
-            }
-            if (rollType == CombatRollType.bombardment) {
-                playerUnits
-                        .keySet()
-                        .removeIf(pair -> "l1z1x_mech".equals(pair.getLeft().getAlias()));
-            }
-        }
+                CombatRollService.getRollingUnits(tile, combatOnHolder, player, null, rollType, game);
+        List<String> suppressed = CombatRollService.getAliasesSuppressedByArticlesOfWar(game, rollType);
+        playerUnits.keySet().removeIf(pair -> suppressed.contains(pair.getLeft().getAlias()));
         Map<UnitModel, Integer> playerUnitsFlat = CombatRollService.flattenUnitMap(playerUnits);
         Map<UnitModel, Integer> opponentUnits =
                 CombatRollService.getUnitsInCombat(tile, combatOnHolder, opponent, null, rollType, game);
@@ -216,46 +176,6 @@ public final class SpoofedRealRollDriver {
                 null,
                 tile,
                 combatOnHolder);
-    }
-
-    /**
-     * The production Space Cannon Offense unit collection
-     * ({@code CombatRollService.getUnitsInSpaceCannonOffense}), flattened per unit model — the
-     * real half of the collector-equality oracle. The real collector may mutate harness state
-     * (it rewrites {@code Planet} Space Cannon stats for Mecatol/IIHQ) and NPEs on the null event
-     * when a non-active player has Starfall Gunnery, so oracle corpora must run the sim mirror
-     * first and stay clear of those branches.
-     */
-    public static Map<UnitModel, Integer> flattenedRealScoUnits(Game game, Tile tile, Player player) {
-        return CombatRollService.flattenUnitMap(
-                CombatRollService.getUnitsInSpaceCannonOffense(tile, player, null, game));
-    }
-
-    /**
-     * The production bombardment unit collection ({@code CombatRollService.getUnitsInBombardment}
-     * — tile-wide scan, hive-echo synthetic, Kalora-commander adjacent pull), flattened per unit
-     * model — the real half of the milestone-8 collector-equality oracle. Note the real
-     * collector does NOT apply the Articles-of-War L1Z1X-mech strip (that lives in
-     * {@code secondHalfOfCombatRoll}:330-339, mirrored by {@link #runRealRoll}); collector
-     * corpora therefore compare law-free, and the strip is pinned at the roll level. The Kalora
-     * pull writes a re-entrancy-guard stored value — mirror first, as always.
-     */
-    public static Map<UnitModel, Integer> flattenedRealBombardmentUnits(Game game, Tile tile, Player player) {
-        return CombatRollService.flattenUnitMap(CombatRollService.getUnitsInBombardment(tile, player, null));
-    }
-
-    /**
-     * The production Space Cannon Defence unit collection for {@code planet}
-     * ({@code CombatRollService.getUnitsInSpaceCannonDefence}, reached through the public
-     * holder-keyed selector), flattened per unit model — the real half of the milestone-8
-     * collector-equality oracle. Like bombardment, the Articles-of-War Xxcha-mech strip is a
-     * roll-path concern, not the collector's; and the IIHQ Custodia override MUTATES the
-     * {@code Planet}'s Space Cannon stats on the real path, so corpora exclude it (the sim
-     * mirror's deterministic unit tests cover it read-only).
-     */
-    public static Map<UnitModel, Integer> flattenedRealScdUnits(Game game, Tile tile, Planet planet, Player player) {
-        return CombatRollService.flattenUnitMap(CombatRollService.getUnitsInCombatByHolder(
-                tile, planet, player, null, CombatRollType.SpaceCannonDefence, game));
     }
 
     /** Spoofs every die at 1 so the real path rolls without hitting (no hit side effects fire). */

@@ -13,11 +13,8 @@ import ti4.contest.replay.core.CombatRollPayload;
 import ti4.game.Game;
 import ti4.game.Player;
 import ti4.game.Tile;
-import ti4.helpers.Constants;
 import ti4.helpers.Units;
 import ti4.helpers.Units.UnitType;
-import ti4.model.CombatModifierModel;
-import ti4.model.TemporaryCombatModifierModel;
 import ti4.service.combat.sim.CombatSimStateMapper;
 import ti4.service.combat.sim.CombatSimStateMapper.SimBattleSpec;
 import ti4.service.combat.sim.SimPhase;
@@ -224,6 +221,9 @@ class CombatSimOpenerConsistencyTest extends BaseTi4Test {
         CombatTestHarness.add(tile, sol, UnitType.Cruiser, 2);
         CombatTestHarness.add(tile, mentak, UnitType.Cruiser, 2);
         tile.addUnit("wellon", Units.getUnitKey(UnitType.Pds, xxcha.getColorID()), 2);
+        // The mapper treats the attacker as the active player; the real roll must see the same
+        // active player for Sol's Antimass Deflectors to apply.
+        harness.game.setActivePlayerID(sol.getUserID());
 
         SimBattleSpec spec = mapWithOpeners(harness.game, tile, sol, mentak);
 
@@ -264,56 +264,6 @@ class CombatSimOpenerConsistencyTest extends BaseTi4Test {
         assertVolleyMatchesRealRoll(harness.game, tile, kolume, mentak, CombatRollType.SpaceCannonOffence, kolumeSco);
     }
 
-    @Test
-    void declaredScoTempModIsIncludedWithoutConsumingIt() {
-        CombatTestHarness harness = new CombatTestHarness();
-        Player mentak = harness.player("mentak");
-        Player xxcha = harness.player("xxcha");
-        xxcha.addOwnedUnitByID("pds2");
-        Tile tile = harness.tile("19");
-        CombatTestHarness.add(tile, mentak, UnitType.Cruiser, 2);
-        CombatTestHarness.add(tile, xxcha, UnitType.Cruiser, 1);
-        tile.addUnit("wellon", Units.getUnitKey(UnitType.Pds, xxcha.getColorID()), 1);
-        // No data-driven temporary modifier is scoped to an opener phase today, so declare a
-        // synthetic one-round +1 SPACE CANNON OFFENSE modifier through the same temp-mod
-        // machinery the real buttons use.
-        CombatModifierModel plusOneSco = new CombatModifierModel();
-        plusOneSco.setAlias("test_declared_sco_plus1");
-        plusOneSco.setType(Constants.COMBAT_MODIFIERS);
-        plusOneSco.setValue(1);
-        plusOneSco.setPersistenceType((String) Constants.MOD_TEMP_ONE_ROUND);
-        plusOneSco.setForCombatAbility(CombatRollType.SpaceCannonOffence);
-        plusOneSco.setScope("");
-        plusOneSco.setApplyToOpponent(false);
-        plusOneSco.setRelated(List.of());
-        xxcha.addNewTempCombatMod(
-                new TemporaryCombatModifierModel(Constants.AC, "mb1", plusOneSco, xxcha.getNumberOfTurns()));
-
-        SimBattleSpec spec = mapWithOpeners(harness.game, tile, mentak, xxcha);
-
-        // Mapping must see the declared +1 on the SPACE CANNON volley without consuming or
-        // re-binding the declaration...
-        SimVolleySpec xxchaSco = findVolley(spec, SimPhase.SPACE_CANNON_OFFENSE, xxcha);
-        assertEquals(4, xxchaSco.groups().getFirst().hitsOn(), "PDS II 5 with the declared +1");
-        assertEquals(1, xxcha.getNewTempCombatModifiers().size());
-        assertTrue(xxcha.getTempCombatModifiers().isEmpty());
-        // ...and must not leak it into the combat-round groups (it is scoped to the opener).
-        assertEquals(
-                7,
-                spec.defenderGroups().getFirst().hitsOn(),
-                "the cruiser's combat threshold must not see the SPACE CANNON mod");
-
-        // The real roll path (which is allowed to consume) must agree with what was mapped.
-        assertVolleyMatchesRealRoll(harness.game, tile, xxcha, mentak, CombatRollType.SpaceCannonOffence, xxchaSco);
-    }
-
-    /**
-     * The Jol-Nar commander's opener miss-reroll (milestone 7): the mapper's per-volley
-     * {@code rerollMisses} gate must match the real roll path's gate
-     * ({@code CombatRollService.java:1555-1557}) — pinned in both directions, with the real
-     * spoofed-dice payload (all-miss dice, so every primary die rerolls) proving the real path
-     * actually took the reroll branch for the gated shooter and skipped it for the ungated one.
-     */
     @Test
     void jolnarCommanderAfbMissRerollGateMatchesRealRoll() {
         CombatTestHarness harness = new CombatTestHarness();

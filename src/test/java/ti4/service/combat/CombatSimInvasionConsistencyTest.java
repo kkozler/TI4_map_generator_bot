@@ -303,8 +303,8 @@ class CombatSimInvasionConsistencyTest extends BaseTi4Test {
         CombatTestHarness.add(tile, mentak, UnitType.Dreadnought, 1);
         CombatTestHarness.add(tile, "wellon", sol, UnitType.Infantry, 2);
         Planet wellon = (Planet) tile.getUnitHolders().get("wellon");
-        wellon.setSpaceCannonDieCount(2);
-        wellon.setSpaceCannonHitsOn(5);
+        // Geoform grants the planet SPACE CANNON 5 (x3); attachments survive the board copy.
+        tile.addToken("attachment_titanshero.png", "wellon");
         wellon.addControl(Mapper.getControlID(sol.getColor()));
 
         CombatSimStateMapper.SimBattleSpec spec = mapInvasion(harness.game, tile, wellon, mentak, sol);
@@ -314,7 +314,7 @@ class CombatSimInvasionConsistencyTest extends BaseTi4Test {
                 .filter(group -> "wellonpds".equals(group.unitId()))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("no synthetic planet cannon in " + scd.groups()));
-        assertEquals(2, planetCannon.dicePerUnit());
+        assertEquals(3, planetCannon.dicePerUnit());
         assertEquals(5, planetCannon.hitsOn());
         assertFalse(planetCannon.boundToCombatUnits());
         assertVolleyMatchesRealRoll(harness.game, tile, wellon, sol, mentak, CombatRollType.SpaceCannonDefence, scd);

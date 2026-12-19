@@ -21,11 +21,12 @@ import ti4.helpers.Helper;
 import ti4.helpers.Units.UnitType;
 import ti4.helpers.thundersedge.TeHelperUnits;
 import ti4.model.Mapper;
-import ti4.model.TileHelper;
 import ti4.model.NamedCombatModifierModel;
 import ti4.model.TemporaryCombatModifierModel;
+import ti4.model.TileHelper;
 import ti4.model.TileModel;
 import ti4.model.UnitModel;
+import ti4.service.actioncard.DisableService;
 import ti4.service.combat.CombatRollType;
 import ti4.service.combat.CombatStatsService;
 
@@ -49,8 +50,13 @@ import ti4.service.combat.CombatStatsService;
  * flagship denial, Quietus, smothered tiles, Entropic Scar, and the <i>Publicize Weapon
  * Schematics</i> war-sun strip).
  *
- * <p>Everything here is read-only with respect to {@code Game}/{@code Player} state: the sim may
- * run at any time (including for purely hypothetical battles) and must leave no footprint.
+ * <p>Nothing here writes to the real {@code Game}/{@code Player} state: the sim may run at any
+ * time (including for purely hypothetical battles) and must leave no footprint. Opener volleys
+ * are collected by the production collectors in {@code CombatRollService} and composed on a
+ * {@link SimBoard} — a {@code GameSnapshots} copy of the game with the attacker as its active
+ * player and any staged fleets placed in the battle tile's space area — because those collectors
+ * read the board and write to it (the IIHQ Custodia Vigilia override rewrites planet stats, the
+ * Kalora commander pull writes a stored value).
  *
  * <p>Known modeling limits (see the design doc's disclaimer mechanism): bespoke roll-time
  * effects that live inside the roll loop itself (Supercharge/Gravleash unit splits, Thalnos
@@ -63,8 +69,7 @@ import ti4.service.combat.CombatStatsService;
  * this mapper's deterministic group order (cost ascending, then unit id) — for combat groups and
  * volley groups alike — while the real roller consumes them in unspecified map-iteration order.
  *
- * <p>Opener-volley divergences (milestone 3; shooter-discovery divergences are documented on
- * {@link SimOpenerSelectionHelper}): socially-enforced opener blocks (Solar Flare, the Argent
+ * <p>Opener-volley divergences (milestone 3): socially-enforced opener blocks (Solar Flare, the Argent
  * flagship's Space Cannon block, the Firmament agent's Space Cannon block, the Naalu-codex AFB
  * block, the non-active Starfall pick-one reminder) are decline-button conventions, not
  * roll-path mechanics, and are not modeled; every opener shooter is composed against the space
@@ -222,11 +227,15 @@ public final class CombatSimStateMapper {
 
     /**
      * Maps a full space combat in {@code tile} including the pre-combat opener volleys: Space
-     * Cannon Offense from the attacker, defender, and every third party with shooters (see
-     * {@link SimOpenerSelectionHelper}), then Anti-Fighter Barrage from both sides. The attacker
-     * is treated as the active player (Starfall-class synthetics count from the attacker's
-     * composition), so a hypothetical attacker composition equal to the real tile contents maps
-     * identically to the real state by construction. Volley order: attacker Space Cannon,
+     * Cannon Offense from the attacker, defender, and every third party with shooters, then
+     * Anti-Fighter Barrage from both sides. Who may fire Space Cannon is
+     * {@code ButtonHelper.getPlayersWithPds2Cover} against the attacker; what each participant
+     * fires is {@code CombatRollService.getRollingUnits}, both run on a {@link SimBoard} where
+     * the attacker is the active player (Starfall-class synthetics and the active-player-gated
+     * Antimass Deflectors follow from that) and staged sides stand in the space area, so a
+     * hypothetical attacker composition equal to the real tile contents maps identically to the
+     * real state. A shooter is bound to its combat unit when it stands on the space holder and its
+     * model is in the side's composition. Volley order: attacker Space Cannon,
      * defender Space Cannon, third-party Space Cannon in player order, attacker AFB, defender
      * AFB; empty volleys are omitted and groups within a volley are ordered cost ascending then
      * unit id.
@@ -323,7 +332,7 @@ public final class CombatSimStateMapper {
      *     invasion", action_cards.json:1092-1100): synthetic bombardment shooters join the
      *     bombardment volley and — lasting the whole invasion — the Harrow volley; the real
      *     card's {@code BlitzFaction} stored value is transient around the roll, so declared
-     *     state is never auto-detectable (see {@link SimInvasionSelectionHelper})
+     *     state is never auto-detectable; the mapping sets it on its {@link SimBoard} only
      */
     public record InvasionOptions(boolean disableDeclared, boolean blitzDeclared) {
 
@@ -342,8 +351,8 @@ public final class CombatSimStateMapper {
      *
      * <ul>
      *   <li><b>Bombardment</b> ({@link SimPhase#BOMBARDMENT}, hits the defender under
-     *       {@link SimAssignmentPolicy#GROUND_ALL}): shooters from
-     *       {@link SimInvasionSelectionHelper#collectBombardmentShooters} (all unbound — ships
+     *       {@link SimAssignmentPolicy#GROUND_ALL}): shooters from the production bombardment
+     *       collector on the mapping's {@link SimBoard} (all unbound — ships
      *       are not ground participants), profiled through the {@code bombardment} roll-type
      *       pipeline against the space holder, exactly where the real roller composes them —
      *       bombardment-scoped modifiers (Plasma Scoring's extra die, the Argent commander)
@@ -351,12 +360,13 @@ public final class CombatSimStateMapper {
      *       extra die to this planet, where the real bot rolls only what the assignment UI
      *       allotted (documented divergence).
      *   <li><b>Space Cannon Defence</b> ({@link SimPhase#SPACE_CANNON_DEFENSE}, hits the
-     *       attacker's landing party under {@code GROUND_ALL}): shooters from
-     *       {@link SimInvasionSelectionHelper#collectScdShooters}, profiled against the planet
+     *       attacker's landing party under {@code GROUND_ALL}): shooters from the production
+     *       Space Cannon Defence collector (a declared Disable goes through
+     *       {@code DisableService} on the board), profiled against the planet
      *       holder (the real roller's {@code combatOnHolder} for this roll type). Shooters in
      *       the defender's ground composition bind to it — an Xxcha mech or Hel Titan killed by
      *       Bombardment rolls nothing. Suppressed entirely by the attacker's L4 Disruptors or a
-     *       protecting Netrunners flagship ({@link SimInvasionSelectionHelper#isScdBlocked}).
+     *       protecting Netrunners flagship.
      *   <li><b>Harrow</b> ({@link SimPhase#END_OF_GROUND_ROUND}, re-rolled at each round's end):
      *       the same bombardment shooters, for an attacker with the L1Z1X <i>Harrow</i> ability
      *       (abilities/base.json:87-93) or its identical twilights-fall twin ({@code tf-harrow},
@@ -384,12 +394,12 @@ public final class CombatSimStateMapper {
      * The campaign-internal shape of {@link #mapInvasion(Game, Tile, Planet, SimSideInput,
      * SimSideInput, InvasionOptions)}: {@code bombardmentSource} names the campaign's
      * space-attacker input as the source of the bombardment-class shooters (milestone-8
-     * decision 4 — staged bombard-capable ships bombard). With a <b>staged</b> source
-     * ({@link SimSideInput#staged()}), shooters come from the staged composition
-     * ({@link SimInvasionSelectionHelper#collectStagedBombardmentShooters}) and the war-sun
-     * shield bypass reads the staged ships; with a board-read source or {@code null} (every
-     * standalone invasion — the in-flow surfaces), the existing real-board tile scan is used
-     * unchanged. The Space Cannon Defence side always reads the real board either way.
+     * decision 4 — staged bombard-capable ships bombard). A <b>staged</b> source
+     * ({@link SimSideInput#staged()}) replaces the attacker's ships in the board copy's space
+     * area, so the bombardment collector and the war-sun shield bypass see the staged fleet; with
+     * a board-read source or {@code null} (every standalone invasion) the board's own ships are
+     * used. The landing party is never placed: it is in transit during Bombardment and Space
+     * Cannon Defence, and the planet's defenders are read from the board.
      */
     static SimBattleSpec mapInvasion(
             Game game,
@@ -399,57 +409,53 @@ public final class CombatSimStateMapper {
             SimSideInput defender,
             InvasionOptions options,
             SimSideInput bombardmentSource) {
-        UnitHolder space = tile.getUnitHolders().get(Constants.SPACE);
-        boolean stagedBombardment = bombardmentSource != null && bombardmentSource.staged();
-        SimBombardmentBlock bombardmentBlock = SimInvasionSelectionHelper.bombardmentBlock(
-                game,
-                tile,
-                planet,
-                attacker,
-                defender,
-                options.disableDeclared(),
-                stagedBombardment ? bombardmentSource : null);
+        SimBoard board = SimBoard.copyOf(game, tile, attacker.player());
+        if (bombardmentSource != null) {
+            board.placeShips(bombardmentSource);
+        }
+        Planet boardPlanet = board.planet(planet);
+        SimSideInput boardAttacker = board.side(attacker);
+        SimSideInput boardDefender = board.side(defender);
+        if (options.disableDeclared()) {
+            DisableService.activate(board.game(), board.tile(), boardAttacker.player());
+        }
+        if (options.blitzDeclared()) {
+            board.game().setStoredValue("BlitzFaction", boardAttacker.player().getFaction());
+        }
+        SimBombardmentBlock bombardmentBlock =
+                SimInvasionSelectionHelper.bombardmentBlock(board, boardPlanet, boardAttacker, boardDefender);
 
         List<SimVolleySpec> volleys = new ArrayList<>();
         SimOpenerSelectionHelper.ShooterCollection bombardmentShooters =
                 SimOpenerSelectionHelper.ShooterCollection.EMPTY;
         if (!bombardmentBlock.blocked()) {
-            bombardmentShooters = stagedBombardment
-                    ? SimInvasionSelectionHelper.collectStagedBombardmentShooters(
-                            bombardmentSource, options.blitzDeclared())
-                    : SimInvasionSelectionHelper.collectBombardmentShooters(
-                            game, tile, attacker.player(), options.blitzDeclared());
+            bombardmentShooters = SimInvasionSelectionHelper.collectBombardmentShooters(board, boardAttacker.player());
             addVolleySpec(
                     volleys,
                     buildVolleySpec(
-                            game,
-                            tile,
-                            space,
+                            board,
+                            board.space(),
                             CombatRollType.bombardment,
                             SimPhase.BOMBARDMENT,
                             false,
                             SimAssignmentPolicy.GROUND_ALL,
-                            attacker.player(),
-                            attacker.hypotheticals(),
+                            boardAttacker,
                             bombardmentShooters,
-                            defender));
+                            boardDefender));
         }
-        if (!SimInvasionSelectionHelper.isScdBlocked(game, tile, attacker.player())) {
+        if (!SimInvasionSelectionHelper.isScdBlocked(board.game(), board.tile(), boardAttacker.player())) {
             addVolleySpec(
                     volleys,
                     buildVolleySpec(
-                            game,
-                            tile,
-                            planet,
+                            board,
+                            boardPlanet,
                             CombatRollType.SpaceCannonDefence,
                             SimPhase.SPACE_CANNON_DEFENSE,
                             true,
                             SimAssignmentPolicy.GROUND_ALL,
-                            defender.player(),
-                            defender.hypotheticals(),
-                            SimInvasionSelectionHelper.collectScdShooters(
-                                    game, planet, defender, options.disableDeclared()),
-                            attacker));
+                            boardDefender,
+                            SimInvasionSelectionHelper.collectScdShooters(board, boardPlanet, boardDefender),
+                            boardAttacker));
         }
         boolean attackerHarrows =
                 attacker.player().hasAbility("harrow") || attacker.player().hasTech("tf-harrow");
@@ -457,17 +463,15 @@ public final class CombatSimStateMapper {
             addVolleySpec(
                     volleys,
                     buildVolleySpec(
-                            game,
-                            tile,
-                            space,
+                            board,
+                            board.space(),
                             CombatRollType.bombardment,
                             SimPhase.END_OF_GROUND_ROUND,
                             false,
                             SimAssignmentPolicy.GROUND_ALL,
-                            attacker.player(),
-                            attacker.hypotheticals(),
+                            boardAttacker,
                             bombardmentShooters,
-                            defender));
+                            boardDefender));
         }
 
         return new SimBattleSpec(
@@ -619,119 +623,116 @@ public final class CombatSimStateMapper {
 
     private static List<SimVolleySpec> buildVolleySpecs(
             Game game, Tile tile, SimSideInput attacker, SimSideInput defender) {
-        UnitHolder space = tile.getUnitHolders().get(Constants.SPACE);
+        SimBoard board = SimBoard.copyOf(game, tile, attacker.player());
+        board.placeShips(attacker);
+        board.placeShips(defender);
+        SimSideInput boardAttacker = board.side(attacker);
+        SimSideInput boardDefender = board.side(defender);
+        List<Player> scoParticipants =
+                SimOpenerSelectionHelper.spaceCannonOffenceParticipants(board, boardAttacker.player());
         SimOpenerSelectionHelper.ShooterCollection attackerSco =
-                SimOpenerSelectionHelper.collectScoShooters(game, tile, attacker, true);
+                SimOpenerSelectionHelper.collectScoShooters(board, boardAttacker, scoParticipants);
         SimOpenerSelectionHelper.ShooterCollection defenderSco =
-                SimOpenerSelectionHelper.collectScoShooters(game, tile, defender, false);
+                SimOpenerSelectionHelper.collectScoShooters(board, boardDefender, scoParticipants);
         List<SimOpenerSelectionHelper.ThirdPartyScoShooters> thirdParties =
-                SimOpenerSelectionHelper.collectThirdPartyScoShooters(game, tile, attacker.player(), defender.player());
+                SimOpenerSelectionHelper.collectThirdPartyScoShooters(
+                        board, boardAttacker.player(), boardDefender.player(), scoParticipants);
         SimOpenerSelectionHelper.ShooterCollection attackerAfb =
-                SimOpenerSelectionHelper.collectAfbShooters(game, tile, attacker);
+                SimOpenerSelectionHelper.collectAfbShooters(board, boardAttacker);
         SimOpenerSelectionHelper.ShooterCollection defenderAfb =
-                SimOpenerSelectionHelper.collectAfbShooters(game, tile, defender);
+                SimOpenerSelectionHelper.collectAfbShooters(board, boardDefender);
 
         Set<Player> gravitonHolders = new LinkedHashSet<>();
-        for (Player player : game.getRealPlayers()) {
-            if (!game.getStoredValue(player.getFaction() + "graviton").isEmpty()) {
+        for (Player player : board.game().getRealPlayers()) {
+            if (!board.game().getStoredValue(player.getFaction() + "graviton").isEmpty()) {
                 gravitonHolders.add(player);
             }
         }
         // A hypothetically declared Graviton Laser System counts like the stored-value
         // declaration it simulates — membership only, the stored value is never written.
         if (attacker.hypotheticals().gravitonDeclared()) {
-            gravitonHolders.add(attacker.player());
+            gravitonHolders.add(boardAttacker.player());
         }
         if (defender.hypotheticals().gravitonDeclared()) {
-            gravitonHolders.add(defender.player());
+            gravitonHolders.add(boardDefender.player());
         }
-        if (!attackerSco.isEmpty() && attacker.player().ownsUnit("tf-justicerrail")) {
-            gravitonHolders.add(attacker.player());
+        if (!attackerSco.isEmpty() && boardAttacker.player().ownsUnit("tf-justicerrail")) {
+            gravitonHolders.add(boardAttacker.player());
         }
-        if (!defenderSco.isEmpty() && defender.player().ownsUnit("tf-justicerrail")) {
-            gravitonHolders.add(defender.player());
+        if (!defenderSco.isEmpty() && boardDefender.player().ownsUnit("tf-justicerrail")) {
+            gravitonHolders.add(boardDefender.player());
         }
         for (SimOpenerSelectionHelper.ThirdPartyScoShooters thirdParty : thirdParties) {
             if (thirdParty.shooter().ownsUnit("tf-justicerrail")) {
                 gravitonHolders.add(thirdParty.shooter());
             }
         }
-        SimAssignmentPolicy scoVsAttacker = scoPolicyAgainst(attacker.player(), gravitonHolders);
-        SimAssignmentPolicy scoVsDefender = scoPolicyAgainst(defender.player(), gravitonHolders);
+        SimAssignmentPolicy scoVsAttacker = scoPolicyAgainst(boardAttacker.player(), gravitonHolders);
+        SimAssignmentPolicy scoVsDefender = scoPolicyAgainst(boardDefender.player(), gravitonHolders);
 
         List<SimVolleySpec> volleys = new ArrayList<>();
         addVolleySpec(
                 volleys,
                 buildVolleySpec(
-                        game,
-                        tile,
-                        space,
+                        board,
+                        board.space(),
                         CombatRollType.SpaceCannonOffence,
                         SimPhase.SPACE_CANNON_OFFENSE,
                         false,
                         scoVsDefender,
-                        attacker.player(),
-                        attacker.hypotheticals(),
+                        boardAttacker,
                         attackerSco,
-                        defender));
+                        boardDefender));
         addVolleySpec(
                 volleys,
                 buildVolleySpec(
-                        game,
-                        tile,
-                        space,
+                        board,
+                        board.space(),
                         CombatRollType.SpaceCannonOffence,
                         SimPhase.SPACE_CANNON_OFFENSE,
                         true,
                         scoVsAttacker,
-                        defender.player(),
-                        defender.hypotheticals(),
+                        boardDefender,
                         defenderSco,
-                        attacker));
+                        boardAttacker));
         for (SimOpenerSelectionHelper.ThirdPartyScoShooters thirdParty : thirdParties) {
             addVolleySpec(
                     volleys,
                     buildVolleySpec(
-                            game,
-                            tile,
-                            space,
+                            board,
+                            board.space(),
                             CombatRollType.SpaceCannonOffence,
                             SimPhase.SPACE_CANNON_OFFENSE,
                             thirdParty.targetsAttacker(),
                             thirdParty.targetsAttacker() ? scoVsAttacker : scoVsDefender,
-                            thirdParty.shooter(),
-                            SimHypotheticals.NONE,
+                            new SimSideInput(thirdParty.shooter(), Map.of(), Map.of()),
                             thirdParty.shooters(),
-                            thirdParty.targetsAttacker() ? attacker : defender));
+                            thirdParty.targetsAttacker() ? boardAttacker : boardDefender));
         }
         addVolleySpec(
                 volleys,
                 buildVolleySpec(
-                        game,
-                        tile,
-                        space,
+                        board,
+                        board.space(),
                         CombatRollType.AFB,
                         SimPhase.ANTI_FIGHTER_BARRAGE,
                         false,
                         SimAssignmentPolicy.AFB_FIGHTERS_ONLY,
-                        attacker.player(),
-                        attacker.hypotheticals(),
+                        boardAttacker,
                         attackerAfb,
-                        defender));
+                        boardDefender));
         addVolleySpec(
                 volleys,
                 buildVolleySpec(
-                        game,
-                        tile,
-                        space,
+                        board,
+                        board.space(),
                         CombatRollType.AFB,
                         SimPhase.ANTI_FIGHTER_BARRAGE,
                         true,
                         SimAssignmentPolicy.AFB_FIGHTERS_ONLY,
-                        defender.player(),
-                        defender.hypotheticals(),
+                        boardDefender,
                         defenderAfb,
-                        attacker));
+                        boardAttacker));
         // Mentak Ambush: a START_OF_COMBAT volley per ambushing side, attacker's first (the
         // start-of-combat block resolves the attacker's abilities first). Openered mappings only
         // — this method is only called by mapSpaceCombatWithOpeners; the combat-start surface
@@ -766,24 +767,23 @@ public final class CombatSimStateMapper {
      * are dropped; a collection with no rollable groups yields no volley.
      */
     private static SimVolleySpec buildVolleySpec(
-            Game game,
-            Tile tile,
+            SimBoard board,
             UnitHolder holder,
             CombatRollType rollType,
             SimPhase phase,
             boolean targetsAttacker,
             SimAssignmentPolicy policy,
-            Player shooter,
-            SimHypotheticals shooterHypotheticals,
+            SimSideInput shooterSide,
             SimOpenerSelectionHelper.ShooterCollection shooters,
             SimSideInput target) {
+        Player shooter = shooterSide.player();
         if (shooters.isEmpty()) {
             return null;
         }
         Map<UnitModel, Integer> combined = new LinkedHashMap<>(shooters.bound());
         shooters.unbound().forEach((model, count) -> combined.merge(model, count, Integer::sum));
-        SimSideInput shooterInput = new SimSideInput(shooter, combined, Map.of(), shooterHypotheticals);
-        List<SimUnitGroup> groups = mapSide(game, tile, holder, shooterInput, target, rollType);
+        SimSideInput shooterInput = new SimSideInput(shooter, combined, Map.of(), shooterSide.hypotheticals());
+        List<SimUnitGroup> groups = mapSide(board.game(), board.tile(), holder, shooterInput, target, rollType);
 
         Set<String> boundUnitIds = new HashSet<>();
         for (UnitModel boundUnit : shooters.bound().keySet()) {
@@ -816,7 +816,7 @@ public final class CombatSimStateMapper {
         // Jol-Nar commander family: the real roll path rerolls every non-combat-round roll's
         // misses for a gated shooter (CombatRollService.java:1555-1638) — and every volley built
         // here is a non-combat-round roll, third-party Space Cannon included.
-        boolean rerollMisses = SimEffectDetector.rerollsVolleyMisses(game, shooter);
+        boolean rerollMisses = SimEffectDetector.rerollsVolleyMisses(board.game(), shooter);
         return new SimVolleySpec(phase, targetsAttacker, policy, volleyGroups, rerollMisses);
     }
 
@@ -1159,7 +1159,7 @@ public final class CombatSimStateMapper {
             Player player, TileModel tile, UnitHolder holder) {
         List<TemporaryCombatModifierModel> declared = new ArrayList<>();
         for (TemporaryCombatModifierModel mod : player.getTempCombatModifiers()) {
-            if (mod.getUseInTurn() != player.getNumberOfTurns()) continue;
+            if (mod.getModifier() == null || mod.getUseInTurn() != player.getNumberOfTurns()) continue;
             String persistence = mod.getModifier().getPersistenceType();
             if (Constants.MOD_TEMP_ONE_COMBAT.equals(persistence)
                     && (!holder.getName().equals(mod.getUseInUnitHolder())
@@ -1173,7 +1173,7 @@ public final class CombatSimStateMapper {
             declared.add(mod);
         }
         for (TemporaryCombatModifierModel mod : player.getNewTempCombatModifiers()) {
-            if (mod.getUseInTurn() == player.getNumberOfTurns()) {
+            if (mod.getModifier() != null && mod.getUseInTurn() == player.getNumberOfTurns()) {
                 declared.add(mod);
             }
         }

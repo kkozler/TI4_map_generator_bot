@@ -138,8 +138,7 @@ public final class SimEffectDetector {
      * disclaim per the Yin-Indoctrination precedent; twilights_ds.json:612-619, offer
      * {@code StartCombatService}:2388-2392); the base Magen Defense Grid ({@code md_base},
      * an exhaust-to-skip-the-opponent's-combat-round decision, technologies/pok.json:187-199);
-     * the Conventions-of-War-abandoned ×3 and Raze ×2 bombardment post-multipliers (see
-     * {@link SimInvasionSelectionHelper}'s divergence list).
+     * the Conventions-of-War-abandoned ×3 and Raze ×2 bombardment post-multipliers.
      *
      * @param game the game (read-only)
      * @param planet the invaded planet (read-only; Magen structure gate, Ruthless exhaust gate)
