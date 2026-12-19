@@ -1,0 +1,61 @@
+{
+  "botSetup": null,
+  "description": "Flagship duel: Deepwrought's D.W.S. Luminous (combat 7 x2) against Vuil'Raith's The Terror Between (combat 5 x2), two fighters a side as escort. Both stat lines are auto-applied `type: 'faction'` transformUnit entries and are the ONLY faction entry either faction has (core/factions/deepwrought.ts:4-24, core/factions/vuilRaith.ts:4-27), so nothing else rides along. Vuil'Raith's flagship also carries Bombardment 5, which is inert in space: neither engine resolves a bombardment step there, and the translator emits the volley only for a ground fixture.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T05:38:13.070Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "faction-01-deepwrought",
+  "place": "space",
+  "result": {
+    "attacker": 213996,
+    "attackerSurvivers": {
+      "F-": 113897,
+      "F-f": 71060,
+      "F-ff": 25308,
+      "Fff": 3731
+    },
+    "defender": 627968,
+    "defenderSurvivers": {
+      "F-": 220524,
+      "F-f": 227127,
+      "F-ff": 141345,
+      "Fff": 38972
+    },
+    "draw": 158036,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Deepwrought",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "fighter": 2,
+        "flagship": 1
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Vuil'Raith",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "fighter": 2,
+        "flagship": 1
+      }
+    }
+  }
+}

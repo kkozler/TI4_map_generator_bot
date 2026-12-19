@@ -1,0 +1,59 @@
+{
+  "botSetup": null,
+  "description": "Symmetric cruisers, attacker holds a single Morale Boost charge. Exercises the one-round +1-to-hit charge on top of the space-01 baseline.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T04:02:21.161Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "space-06-morale-boost",
+  "place": "space",
+  "result": {
+    "attacker": 546678,
+    "attackerSurvivers": {
+      "c": 224752,
+      "cc": 231020,
+      "ccc": 90906
+    },
+    "defender": 379088,
+    "defenderSurvivers": {
+      "c": 190682,
+      "cc": 146573,
+      "ccc": 41833
+    },
+    "draw": 74234,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {
+        "Morale Boost": 1
+      },
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 3
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 3
+      }
+    }
+  }
+}

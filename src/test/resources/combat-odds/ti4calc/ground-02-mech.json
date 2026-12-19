@@ -1,0 +1,61 @@
+{
+  "botSetup": null,
+  "description": "The only ground fixture with a sustainer: attacker fields 3 infantry behind 1 mech. Exercises ground Sustain Damage (unconditional in ti4calc on the ground, core/battle.ts:541) and the infantry-before-mech kill order both engines share.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T05:06:35.679Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "ground-02-mech",
+  "place": "ground",
+  "result": {
+    "attacker": 806975,
+    "attackerSurvivers": {
+      "M-": 111252,
+      "M-i": 189598,
+      "M-ii": 244665,
+      "M-iii": 194333,
+      "Miii": 67127
+    },
+    "defender": 167135,
+    "defenderSurvivers": {
+      "i": 62061,
+      "ii": 61936,
+      "iii": 34527,
+      "iiii": 8611
+    },
+    "draw": 25890,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "infantry": 3,
+        "mech": 1
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "infantry": 4
+      }
+    }
+  }
+}

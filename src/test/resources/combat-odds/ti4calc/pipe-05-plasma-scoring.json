@@ -1,0 +1,114 @@
+{
+  "botSetup": {
+    "activePlayer": "attacker",
+    "attacker": {
+      "directHitCharges": 0,
+      "faction": "yssaril",
+      "gravitonDeclared": false,
+      "planet": {},
+      "space": {
+        "ca": 3
+      },
+      "techs": []
+    },
+    "defender": {
+      "directHitCharges": 0,
+      "faction": "yssaril",
+      "gravitonDeclared": false,
+      "planet": {
+        "pd": 2
+      },
+      "space": {
+        "cv": 1,
+        "ff": 3
+      },
+      "techs": [
+        "ps",
+        "pds2"
+      ]
+    },
+    "expectedSpec": [
+      "kind=SPACE",
+      "bombardmentBlock shield=false conventions=false",
+      "attacker.group cruiser x3 dice=1 extra=0 hitsOn=7 first=7 sustain=false damaged=0 fighter=false ship=true cost=2.0 tags=DEVOTION_FODDER",
+      "defender.group fighter x3 dice=1 extra=0 hitsOn=9 first=9 sustain=false damaged=0 fighter=true ship=true cost=0.5 tags=-",
+      "defender.group carrier x1 dice=1 extra=0 hitsOn=9 first=9 sustain=false damaged=0 fighter=false ship=true cost=3.0 tags=-",
+      "volley SPACE_CANNON_OFFENSE targetsAttacker=true policy=SPACE_CANNON_SHIPS reroll=false",
+      "  volley.group pds2 x2 dice=1 extra=1 hitsOn=5 bound=false owner=yssaril",
+      "attacker.effects=[]",
+      "attacker.sustainPolicy=RISK_DIRECT_HIT",
+      "defender.effects=[]",
+      "defender.sustainPolicy=RISK_DIRECT_HIT"
+    ],
+    "invasionOptions": {
+      "blitzDeclared": false,
+      "disableDeclared": false
+    },
+    "planet": "wellon",
+    "surface": "SPACE_WITH_OPENERS",
+    "tile": "19"
+  },
+  "description": "Pipeline twin of space-19: cruisers into a fighter/carrier fleet backed by two PDS II with Plasma Scoring. Pins two data wirings at once — the `pds2` unit-upgrade tech (space cannon 6 -> 5) and Plasma Scoring's `_best_`-scoped extra die, which is an extra-rolls modifier in combat_modifiers.json rather than an effect — and it pins them through the OPENER pipeline, where the bot composes shooters with a different roll type than combat rounds. The PDS stand on the tile's planet, where the mapper's board scan finds them as unbound shooters.",
+  "divergence": null,
+  "engineComparable": true,
+  "engineIncomparableReason": null,
+  "generator": {
+    "generatedAt": "2026-08-02T06:24:13.478Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "pipe-05-plasma-scoring",
+  "place": "space",
+  "result": {
+    "attacker": 100170,
+    "attackerSurvivers": {
+      "c": 53408,
+      "cc": 37650,
+      "ccc": 9112
+    },
+    "defender": 888658,
+    "defenderSurvivers": {
+      "ppC": 45174,
+      "ppCf": 109407,
+      "ppCff": 268244,
+      "ppCfff": 465833
+    },
+    "draw": 11172,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 3
+      }
+    },
+    "defender": {
+      "battleEffects": {
+        "Plasma Scoring": 1
+      },
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {
+        "pds": true
+      },
+      "units": {
+        "carrier": 1,
+        "fighter": 3,
+        "pds": 2
+      }
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "botSetup": null,
+  "description": "Symmetric baseline: 3 cruisers a side, no upgrades, no effects. Exercises the bare roll/assign loop and should come out near-symmetric with a nontrivial draw rate.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T04:00:35.650Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "space-01-plain-cruisers",
+  "place": "space",
+  "result": {
+    "attacker": 465892,
+    "attackerSurvivers": {
+      "c": 200353,
+      "cc": 193245,
+      "ccc": 72294
+    },
+    "defender": 464824,
+    "defenderSurvivers": {
+      "c": 200002,
+      "cc": 192733,
+      "ccc": 72089
+    },
+    "draw": 69284,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 3
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 3
+      }
+    }
+  }
+}

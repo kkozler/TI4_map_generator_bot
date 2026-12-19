@@ -1,0 +1,18 @@
+{
+  "iterations" : 2000,
+  "scenarios" : {
+    "planner:101:saar" : [ 2000, 0, 0 ],
+    "planner:102:sardakk" : [ 2000, 0, 0 ],
+    "planner:103:cabal" : [ 2000, 0, 0 ],
+    "planner:104:cabal" : [ 2000, 0, 0 ],
+    "planner:201:saar" : [ 1999, 1, 0 ],
+    "planner:204:sardakk" : [ 939, 944, 117 ],
+    "planner:206:naalu" : [ 631, 936, 433 ],
+    "planner:207:cabal" : [ 2000, 0, 0 ],
+    "planner:208:muaat" : [ 2000, 0, 0 ],
+    "planner:209:l1z1x" : [ 2000, 0, 0 ],
+    "planner:211:l1z1x" : [ 2000, 0, 0 ],
+    "planner:301:saar" : [ 2000, 0, 0 ],
+    "landing:102:alioprima" : [ 2000, 0, 0 ]
+  }
+}

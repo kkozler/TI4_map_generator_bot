@@ -1,0 +1,61 @@
+{
+  "botSetup": null,
+  "description": "Ral Nel Consortium's Last Dispatch (combat 8 x2 — the tier's worst flagship hit value that still rolls two dice) against Yssaril's Y'sia Y'ssrila at 5 x2, two cruisers a side. NO DESTROYERS on purpose: Ral Nel's second `type: 'faction'` entry attaches a structure SPACE CANNON ability to every destroyer (core/factions/ralNelConsortium.ts:43-59), which would fire an opener out of counts this fixture never declares. Its structure counts, Alarum mech ability and Linkship upgrade are `faction-ability`/`faction-tech` entries and are not auto-applied.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T05:39:23.624Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "faction-05-ralnel",
+  "place": "space",
+  "result": {
+    "attacker": 175940,
+    "attackerSurvivers": {
+      "F-": 94600,
+      "F-c": 58632,
+      "F-cc": 19950,
+      "Fcc": 2758
+    },
+    "defender": 700019,
+    "defenderSurvivers": {
+      "F-": 219821,
+      "F-c": 253499,
+      "F-cc": 174588,
+      "Fcc": 52111
+    },
+    "draw": 124041,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Ral Nel Consortium",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 2,
+        "flagship": 1
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 2,
+        "flagship": 1
+      }
+    }
+  }
+}

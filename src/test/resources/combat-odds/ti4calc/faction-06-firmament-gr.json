@@ -1,0 +1,59 @@
+{
+  "botSetup": null,
+  "description": "Negative control for the faction tier: 4 infantry a side, Firmament against Deepwrought, and the result must be indistinguishable from ground-01's shape. Every `type: 'faction'` entry either faction has is `place: 'space'`, and `getParticipantBattleEffects` filters on place before anything is applied (core/battleSetup.ts:118-120), so a Thunder's Edge faction contributes exactly nothing to a ground battle. If this fixture ever disagrees, a faction effect is leaking across the place filter.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T05:39:43.281Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "faction-06-firmament-gr",
+  "place": "ground",
+  "result": {
+    "attacker": 485465,
+    "attackerSurvivers": {
+      "i": 122354,
+      "ii": 170185,
+      "iii": 140199,
+      "iiii": 52727
+    },
+    "defender": 484117,
+    "defenderSurvivers": {
+      "i": 122163,
+      "ii": 169743,
+      "iii": 139810,
+      "iiii": 52401
+    },
+    "draw": 30418,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Firmament",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "infantry": 4
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Deepwrought",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "infantry": 4
+      }
+    }
+  }
+}

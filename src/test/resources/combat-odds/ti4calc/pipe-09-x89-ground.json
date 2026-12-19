@@ -1,0 +1,107 @@
+{
+  "botSetup": {
+    "activePlayer": "attacker",
+    "attacker": {
+      "directHitCharges": 0,
+      "faction": "yssaril",
+      "gravitonDeclared": false,
+      "planet": {
+        "gf": 4
+      },
+      "space": {
+        "dn": 2
+      },
+      "techs": [
+        "x89c4"
+      ]
+    },
+    "defender": {
+      "directHitCharges": 0,
+      "faction": "yssaril",
+      "gravitonDeclared": false,
+      "planet": {
+        "gf": 4
+      },
+      "space": {},
+      "techs": []
+    },
+    "expectedSpec": [
+      "kind=GROUND",
+      "bombardmentBlock shield=false conventions=false",
+      "attacker.group infantry x4 dice=1 extra=0 hitsOn=8 first=8 sustain=false damaged=0 fighter=false ship=false cost=0.5 tags=-",
+      "defender.group infantry x4 dice=1 extra=0 hitsOn=8 first=8 sustain=false damaged=0 fighter=false ship=false cost=0.5 tags=-",
+      "volley BOMBARDMENT targetsAttacker=false policy=GROUND_ALL reroll=false",
+      "  volley.group dreadnought x2 dice=1 extra=0 hitsOn=5 bound=false owner=yssaril",
+      "attacker.effects=[HitMultiplier[factor=2, scopeMask=3]]",
+      "attacker.sustainPolicy=RISK_DIRECT_HIT",
+      "defender.effects=[]",
+      "defender.sustainPolicy=RISK_DIRECT_HIT"
+    ],
+    "invasionOptions": {
+      "blitzDeclared": false,
+      "disableDeclared": false
+    },
+    "planet": "wellon",
+    "surface": "INVASION",
+    "tile": "19"
+  },
+  "description": "Pipeline twin of ground-05, and the tier's only INVASION: two dreadnoughts bombard ahead of four infantry landing on four, with X-89 Bacterial Weapon doubling both the bombardment and the ground-combat hits. Pins `x89c4` -> SimEffect.HitMultiplier(2, GROUND|BOMBARDMENT) and, with it, the whole mapInvasion surface — the bombardment volley is derived from ships standing in the tile's SPACE area while the combat groups come from the planet, a two-holder shape no space fixture exercises.",
+  "divergence": null,
+  "engineComparable": true,
+  "engineIncomparableReason": null,
+  "generator": {
+    "generatedAt": "2026-08-02T06:25:40.497Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "pipe-09-x89-ground",
+  "place": "ground",
+  "result": {
+    "attacker": 957222,
+    "attackerSurvivers": {
+      "DDi": 32717,
+      "DDii": 102057,
+      "DDiii": 238200,
+      "DDiiii": 584248
+    },
+    "defender": 32004,
+    "defenderSurvivers": {
+      "ii": 23650,
+      "iiii": 8354
+    },
+    "draw": 10774,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {
+        "X-89 Bacterial Weapon": 1
+      },
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "dreadnought": 2,
+        "infantry": 4
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "infantry": 4
+      }
+    }
+  }
+}

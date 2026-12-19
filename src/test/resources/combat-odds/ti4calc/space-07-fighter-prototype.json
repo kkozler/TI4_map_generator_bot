@@ -1,0 +1,61 @@
+{
+  "botSetup": null,
+  "description": "Fighter swarm with Fighter Prototype into two cruisers. Exercises a first-round-only temporary hit bonus scoped to a single unit type.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T04:02:39.817Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "space-07-fighter-prototype",
+  "place": "space",
+  "result": {
+    "attacker": 995157,
+    "attackerSurvivers": {
+      "f": 2877,
+      "ff": 8362,
+      "fff": 27483,
+      "ffff": 190235,
+      "fffff": 451471,
+      "ffffff": 314729
+    },
+    "defender": 4120,
+    "defenderSurvivers": {
+      "c": 2891,
+      "cc": 1229
+    },
+    "draw": 723,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {
+        "Fighter Prototype": 1
+      },
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "fighter": 6
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 2
+      }
+    }
+  }
+}

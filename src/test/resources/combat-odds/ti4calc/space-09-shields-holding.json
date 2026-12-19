@@ -1,0 +1,61 @@
+{
+  "botSetup": null,
+  "description": "Symmetric cruisers, defender holds a single Shields Holding charge. Exercises the pre-assignment hit-cancellation window.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T04:03:21.704Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "space-09-shields-holding",
+  "place": "space",
+  "result": {
+    "attacker": 155466,
+    "attackerSurvivers": {
+      "c": 64932,
+      "cc": 57055,
+      "ccc": 27572,
+      "cccc": 5907
+    },
+    "defender": 819749,
+    "defenderSurvivers": {
+      "c": 94512,
+      "cc": 190694,
+      "ccc": 275816,
+      "cccc": 258727
+    },
+    "draw": 24785,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 4
+      }
+    },
+    "defender": {
+      "battleEffects": {
+        "Shields Holding": 1
+      },
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 4
+      }
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "botSetup": null,
+  "description": "Galvanize on the ground: 4 attacking infantry of which 2 are galvanized (one extra combat die each) into 4 plain defenders. galv-01 and galv-02 cover the space combat and space-cannon rolls; this covers the ground combat roll, where the extra dice are the only asymmetry in an otherwise even fight. ti4calc galvanizes the first N units of a type in array order (galvanizeUnits, core/battleSetup.ts:62-63), which the translator mirrors exactly.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T05:40:23.207Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "galv-03-ground",
+  "place": "ground",
+  "result": {
+    "attacker": 755649,
+    "attackerSurvivers": {
+      "i": 164242,
+      "ii": 258975,
+      "iii": 235111,
+      "iiii": 97321
+    },
+    "defender": 201830,
+    "defenderSurvivers": {
+      "i": 74697,
+      "ii": 73264,
+      "iii": 42619,
+      "iiii": 11250
+    },
+    "draw": 42521,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {
+        "infantry": 2
+      },
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "infantry": 4
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "infantry": 4
+      }
+    }
+  }
+}

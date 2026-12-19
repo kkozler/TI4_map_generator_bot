@@ -1,0 +1,100 @@
+{
+  "botSetup": {
+    "activePlayer": "attacker",
+    "attacker": {
+      "directHitCharges": 0,
+      "faction": "sardakk",
+      "gravitonDeclared": false,
+      "planet": {},
+      "space": {
+        "ca": 4
+      },
+      "techs": []
+    },
+    "defender": {
+      "directHitCharges": 0,
+      "faction": "yssaril",
+      "gravitonDeclared": false,
+      "planet": {},
+      "space": {
+        "ca": 4
+      },
+      "techs": []
+    },
+    "expectedSpec": [
+      "kind=SPACE",
+      "bombardmentBlock shield=false conventions=false",
+      "attacker.group cruiser x4 dice=1 extra=0 hitsOn=6 first=6 sustain=false damaged=0 fighter=false ship=true cost=2.0 tags=DEVOTION_FODDER",
+      "defender.group cruiser x4 dice=1 extra=0 hitsOn=7 first=7 sustain=false damaged=0 fighter=false ship=true cost=2.0 tags=DEVOTION_FODDER",
+      "attacker.effects=[]",
+      "attacker.sustainPolicy=RISK_DIRECT_HIT",
+      "defender.effects=[]",
+      "defender.sustainPolicy=RISK_DIRECT_HIT"
+    ],
+    "invasionOptions": {
+      "blitzDeclared": false,
+      "disableDeclared": false
+    },
+    "planet": "wellon",
+    "surface": "SPACE_WITH_OPENERS",
+    "tile": "19"
+  },
+  "description": "Four Sardakk N'orr cruisers against four Yssaril cruisers, no techs, no cards. The purest data-value cross-check in the corpus: ti4calc applies Sardakk's +1 from a `type: 'faction'` transformUnit it pushes unconditionally (core/factions/sardakkNorr.ts, 'Sardakk Norr buff', place 'both'), and the bot applies the same +1 from the `unrelenting` ability entry in combat_modifiers.json (`plus1_always_all`, forCombatAbility combatround). Nothing else on either side: Sardakk's flagship, mech and dreadnought entries are all unit-scoped and the fixture fields none of those units. Cruisers roll at 6 against 7, which is worth 62.6% against the 47.5% the identical Yssaril-vs-Yssaril control gives — a 15-point signal on a shape with nothing else in it.",
+  "divergence": null,
+  "engineComparable": false,
+  "engineIncomparableReason": "Faction combat modifiers are out of the engine tier's scope by design. Its translator reaches a fixture's faction for exactly one thing — the flagship model id in Table C — because every OTHER faction entry ti4calc auto-applies was checked, fixture by fixture, to be inert for that composition (see the faction-tier constraints above). Sardakk's +1 is the deliberate counter-example: it is auto-applied, it is NOT inert, and the translator would silently build 7s where ti4calc rolls 6s. Comparing it needs the bot's own ability pipeline, which is this tier.",
+  "generator": {
+    "generatedAt": "2026-08-02T06:25:18.905Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "pipe-08-sardakk",
+  "place": "space",
+  "result": {
+    "attacker": 624924,
+    "attackerSurvivers": {
+      "c": 184190,
+      "cc": 233066,
+      "ccc": 161239,
+      "cccc": 46429
+    },
+    "defender": 318081,
+    "defenderSurvivers": {
+      "c": 130937,
+      "cc": 119243,
+      "ccc": 56786,
+      "cccc": 11115
+    },
+    "draw": 56995,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Sardakk N'orr",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 4
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 4
+      }
+    }
+  }
+}

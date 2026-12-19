@@ -1,0 +1,125 @@
+{
+  "botSetup": {
+    "activePlayer": "attacker",
+    "attacker": {
+      "directHitCharges": 0,
+      "faction": "yssaril",
+      "gravitonDeclared": false,
+      "planet": {},
+      "space": {
+        "ca": 2,
+        "ff": 4
+      },
+      "techs": []
+    },
+    "defender": {
+      "directHitCharges": 0,
+      "faction": "yssaril",
+      "gravitonDeclared": true,
+      "planet": {
+        "pd": 2
+      },
+      "space": {
+        "cv": 1,
+        "ff": 3
+      },
+      "techs": [
+        "gls"
+      ]
+    },
+    "expectedSpec": [
+      "kind=SPACE",
+      "bombardmentBlock shield=false conventions=false",
+      "attacker.group fighter x4 dice=1 extra=0 hitsOn=9 first=9 sustain=false damaged=0 fighter=true ship=true cost=0.5 tags=-",
+      "attacker.group cruiser x2 dice=1 extra=0 hitsOn=7 first=7 sustain=false damaged=0 fighter=false ship=true cost=2.0 tags=DEVOTION_FODDER",
+      "defender.group fighter x3 dice=1 extra=0 hitsOn=9 first=9 sustain=false damaged=0 fighter=true ship=true cost=0.5 tags=-",
+      "defender.group carrier x1 dice=1 extra=0 hitsOn=9 first=9 sustain=false damaged=0 fighter=false ship=true cost=3.0 tags=-",
+      "volley SPACE_CANNON_OFFENSE targetsAttacker=true policy=SPACE_CANNON_SHIPS_FIGHTERS_LAST reroll=false",
+      "  volley.group pds x2 dice=1 extra=0 hitsOn=6 bound=false owner=yssaril",
+      "attacker.effects=[]",
+      "attacker.sustainPolicy=RISK_DIRECT_HIT",
+      "defender.effects=[]",
+      "defender.sustainPolicy=RISK_DIRECT_HIT"
+    ],
+    "invasionOptions": {
+      "blitzDeclared": false,
+      "disableDeclared": false
+    },
+    "planet": "wellon",
+    "surface": "SPACE_WITH_OPENERS",
+    "tile": "19"
+  },
+  "description": "Pipeline twin of space-17: the defender's PDS fire under Graviton Laser System into a mixed cruiser/fighter fleet. Pins the DECLARATION route rather than a tech-to-effect wiring: Graviton is mapper-level volley assignment policy, not a SimEffect, and the real declaration writes a `<faction>graviton` stored value the sim must never write — so the fixture researches `gls` (the milestone-6 enumeration gates the option on hasTechReady) and declares it through SimHypotheticals.gravitonDeclared, which is exactly what a what-if toggle does.",
+  "divergence": null,
+  "engineComparable": true,
+  "engineIncomparableReason": null,
+  "generator": {
+    "generatedAt": "2026-08-02T06:24:59.803Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "pipe-07-graviton",
+  "place": "space",
+  "result": {
+    "attacker": 799631,
+    "attackerSurvivers": {
+      "c": 45171,
+      "cc": 14164,
+      "ccf": 33338,
+      "ccff": 62123,
+      "ccfff": 80063,
+      "ccffff": 48884,
+      "cf": 74982,
+      "cff": 117200,
+      "cfff": 129509,
+      "cffff": 70859,
+      "f": 24614,
+      "ff": 39048,
+      "fff": 39702,
+      "ffff": 19974
+    },
+    "defender": 188675,
+    "defenderSurvivers": {
+      "ppC": 46024,
+      "ppCf": 63142,
+      "ppCff": 54954,
+      "ppCfff": 24555
+    },
+    "draw": 11694,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 2,
+        "fighter": 4
+      }
+    },
+    "defender": {
+      "battleEffects": {
+        "Graviton Laser System": 1
+      },
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "carrier": 1,
+        "fighter": 3,
+        "pds": 2
+      }
+    }
+  }
+}

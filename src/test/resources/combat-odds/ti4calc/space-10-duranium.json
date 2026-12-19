@@ -1,0 +1,71 @@
+{
+  "botSetup": null,
+  "description": "Symmetric dreadnoughts, attacker holds Duranium Armor. Exercises the once-per-round repair of a unit damaged in an earlier round.",
+  "divergence": {
+    "ref": "DIVERGENCES.md#duranium-armor-kill-order-recency",
+    "summary": "Both sides are all-dreadnought, so both engines routinely hold two damaged dreadnoughts damaged in different rounds. ti4calc's kill selection then sacrifices the more recently damaged one specifically to leave the other repairable; the bot's cost-ordered kill has no such tiebreak. Measured blast radius: attacker win 69.07% (ti4calc, 1M) vs 65.9-66.2% (bot, 100k, four seeds), with the attacker's 1- and 2-survivor bins and the defender's 1-, 2- and 3-survivor bins likewise outside tolerance. Draw and 3-survivor rates agree."
+  },
+  "generator": {
+    "generatedAt": "2026-08-02T04:03:45.236Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "space-10-duranium",
+  "place": "space",
+  "result": {
+    "attacker": 690739,
+    "attackerSurvivers": {
+      "D": 87758,
+      "D-": 51556,
+      "D-D-": 1144,
+      "D-D-D-": 1021,
+      "DD": 75990,
+      "DD-": 186184,
+      "DD-D-": 136596,
+      "DDD": 32154,
+      "DDD-": 118336
+    },
+    "defender": 281645,
+    "defenderSurvivers": {
+      "D-": 80912,
+      "D-D-": 102365,
+      "D-D-D-": 67454,
+      "DD-D-": 25021,
+      "DDD": 531,
+      "DDD-": 5362
+    },
+    "draw": 27616,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {
+        "Duranium Armor": 1
+      },
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "dreadnought": 3
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "dreadnought": 3
+      }
+    }
+  }
+}

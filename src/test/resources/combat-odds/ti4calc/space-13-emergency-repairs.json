@@ -1,0 +1,65 @@
+{
+  "botSetup": null,
+  "description": "Symmetric dreadnoughts, attacker holds Emergency Repairs. Exercises the once-per-fight repair-all-sustainers window.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T04:04:53.991Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "space-13-emergency-repairs",
+  "place": "space",
+  "result": {
+    "attacker": 821246,
+    "attackerSurvivers": {
+      "D-": 119526,
+      "D-D-": 198959,
+      "D-D-D-": 228974,
+      "DD-D-": 171364,
+      "DDD": 22602,
+      "DDD-": 79821
+    },
+    "defender": 136493,
+    "defenderSurvivers": {
+      "D-": 67935,
+      "D-D-": 45464,
+      "D-D-D-": 18095,
+      "DD-D-": 4318,
+      "DDD": 36,
+      "DDD-": 645
+    },
+    "draw": 42261,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {
+        "Emergency Repairs": 1
+      },
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "dreadnought": 3
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "dreadnought": 3
+      }
+    }
+  }
+}

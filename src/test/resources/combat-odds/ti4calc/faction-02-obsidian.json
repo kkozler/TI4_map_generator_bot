@@ -1,0 +1,61 @@
+{
+  "botSetup": null,
+  "description": "The tier's widest stat line: Obsidian's Heaven's Hollow rolls THREE combat dice at 5 against Muaat's The Inferno at 5 x2, two cruisers a side as escort. Obsidian's file also holds an agent, a commander and a plot card, all of which apply +1s or free kills — none is auto-applied, because `getParticipantBattleEffects` pushes only `type: 'faction'` entries and those are typed `agent`, `commander` and `faction-ability` (core/factions/obsidian.ts:26-134). Muaat's flagship transform is its only entry.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T05:38:28.742Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "faction-02-obsidian",
+  "place": "space",
+  "result": {
+    "attacker": 544909,
+    "attackerSurvivers": {
+      "F-": 245545,
+      "F-c": 194337,
+      "F-cc": 88424,
+      "Fcc": 16603
+    },
+    "defender": 165349,
+    "defenderSurvivers": {
+      "F-": 100056,
+      "F-c": 48807,
+      "F-cc": 14583,
+      "Fcc": 1903
+    },
+    "draw": 289742,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Obsidian",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 2,
+        "flagship": 1
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Muaat",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 2,
+        "flagship": 1
+      }
+    }
+  }
+}

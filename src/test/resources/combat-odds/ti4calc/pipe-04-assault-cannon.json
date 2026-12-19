@@ -1,0 +1,111 @@
+{
+  "botSetup": {
+    "activePlayer": "attacker",
+    "attacker": {
+      "directHitCharges": 0,
+      "faction": "yssaril",
+      "gravitonDeclared": false,
+      "planet": {},
+      "space": {
+        "ca": 3,
+        "ff": 2
+      },
+      "techs": [
+        "asc"
+      ]
+    },
+    "defender": {
+      "directHitCharges": 0,
+      "faction": "yssaril",
+      "gravitonDeclared": false,
+      "planet": {},
+      "space": {
+        "dn": 2,
+        "ff": 2
+      },
+      "techs": []
+    },
+    "expectedSpec": [
+      "kind=SPACE",
+      "bombardmentBlock shield=false conventions=false",
+      "attacker.group fighter x2 dice=1 extra=0 hitsOn=9 first=9 sustain=false damaged=0 fighter=true ship=true cost=0.5 tags=-",
+      "attacker.group cruiser x3 dice=1 extra=0 hitsOn=7 first=7 sustain=false damaged=0 fighter=false ship=true cost=2.0 tags=DEVOTION_FODDER",
+      "defender.group fighter x2 dice=1 extra=0 hitsOn=9 first=9 sustain=false damaged=0 fighter=true ship=true cost=0.5 tags=-",
+      "defender.group dreadnought x2 dice=1 extra=0 hitsOn=5 first=5 sustain=true damaged=0 fighter=false ship=true cost=4.0 tags=-",
+      "attacker.effects=[AssaultCannon[]]",
+      "attacker.sustainPolicy=RISK_DIRECT_HIT",
+      "defender.effects=[]",
+      "defender.sustainPolicy=RISK_DIRECT_HIT"
+    ],
+    "invasionOptions": {
+      "blitzDeclared": false,
+      "disableDeclared": false
+    },
+    "planet": "wellon",
+    "surface": "SPACE_WITH_OPENERS",
+    "tile": "19"
+  },
+  "description": "Pipeline twin of space-12: three cruisers behind two fighters meet Assault Cannon's non-fighter-ship threshold. Pins `asc` -> SimEffect.AssaultCannon AND the composition gate that goes with it — the engine applies a declared AssaultCannon unconditionally, so the '3 or more non-fighter ships' test lives in SimEffectDetector on the bot side and in the translator on the engine side, and only this tier exercises the bot's.",
+  "divergence": null,
+  "engineComparable": true,
+  "engineIncomparableReason": null,
+  "generator": {
+    "generatedAt": "2026-08-02T06:23:53.472Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "pipe-04-assault-cannon",
+  "place": "space",
+  "result": {
+    "attacker": 816779,
+    "attackerSurvivers": {
+      "c": 103513,
+      "cc": 203721,
+      "ccc": 268102,
+      "cccf": 190129,
+      "cccff": 51314
+    },
+    "defender": 149891,
+    "defenderSurvivers": {
+      "D-": 75727,
+      "D-f": 50572,
+      "D-ff": 20201,
+      "Dff": 3391
+    },
+    "draw": 33330,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {
+        "Assault Cannon": 1
+      },
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 3,
+        "fighter": 2
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "dreadnought": 2,
+        "fighter": 2
+      }
+    }
+  }
+}

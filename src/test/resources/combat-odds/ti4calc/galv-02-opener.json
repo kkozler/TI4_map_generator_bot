@@ -1,0 +1,62 @@
+{
+  "botSetup": null,
+  "description": "space-16 with both defender PDS galvanized. Exercises galvanize on a non-combat (space-cannon) roll, where the extra die lands in the pre-combat opener rather than the combat loop.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T04:07:47.427Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "galv-02-opener",
+  "place": "space",
+  "result": {
+    "attacker": 90878,
+    "attackerSurvivers": {
+      "c": 47406,
+      "cc": 34468,
+      "ccc": 9004
+    },
+    "defender": 899397,
+    "defenderSurvivers": {
+      "ppC": 39796,
+      "ppCf": 95872,
+      "ppCff": 233045,
+      "ppCfff": 530684
+    },
+    "draw": 9725,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 3
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {
+        "pds": 2
+      },
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "carrier": 1,
+        "fighter": 3,
+        "pds": 2
+      }
+    }
+  }
+}

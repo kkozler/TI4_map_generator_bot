@@ -1,0 +1,69 @@
+{
+  "botSetup": null,
+  "description": "Unit upgrades on both sides: attacker Cruiser II and Fighter II, defender Dreadnought II. Exercises the unit-upgrade transform path (and, incidentally, Dreadnought II Direct Hit immunity with no Direct Hit in play).",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T04:01:19.298Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "space-03-upgrades",
+  "place": "space",
+  "result": {
+    "attacker": 303194,
+    "attackerSurvivers": {
+      "c": 110068,
+      "cc": 104769,
+      "ccf": 63142,
+      "ccff": 21961,
+      "ccfff": 3254
+    },
+    "defender": 641613,
+    "defenderSurvivers": {
+      "D-": 145678,
+      "D-D-": 187088,
+      "D-D-C": 166633,
+      "D-D-CC": 100754,
+      "DD-CC": 35699,
+      "DDCC": 5761
+    },
+    "draw": 55193,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {
+        "cruiser": true,
+        "fighter": true
+      },
+      "units": {
+        "cruiser": 2,
+        "fighter": 3
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {
+        "dreadnought": true
+      },
+      "units": {
+        "carrier": 2,
+        "dreadnought": 2
+      }
+    }
+  }
+}

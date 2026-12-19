@@ -1,0 +1,64 @@
+{
+  "botSetup": null,
+  "description": "Reflective Shielding on 3 dreadnoughts against 7 cruisers: one sustainer type on the holder, none at all on the side that eats the two retaliation hits. The cruiser count is chosen to keep the fight near even (~58% attacker) so the card lands in the win rate rather than at the ceiling — 4 cruisers, the obvious shape, gives the dreadnoughts ~99.8% with or without it, which is the space-17 mistake catalogued in DIVERGENCES.md#graviton-and-afb-coverage-gaps. ti4calc adds them straight into the opponent's hitsToAssign from onSustain, once per fight (core/battleeffect/actioncard.ts:341-360), which resolves them inside the triggering timing window; the bot's SustainRetaliation(2, 1) drains them as a post-assignment pass. Same round either way — the round's dice were rolled before either — and a sustainer-free target means ti4calc's usedSustainThisTimingWindow bookkeeping has nothing to act on. Openerless, because ti4calc triggers on space-cannon sustains and the bot's round-0 sustains deliberately do not.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T05:51:04.854Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "stretch-reflective",
+  "place": "space",
+  "result": {
+    "attacker": 587961,
+    "attackerSurvivers": {
+      "D-": 148887,
+      "D-D-": 186127,
+      "D-D-D-": 152898,
+      "DD-D-": 77601,
+      "DDD": 371,
+      "DDD-": 22077
+    },
+    "defender": 363643,
+    "defenderSurvivers": {
+      "c": 108234,
+      "cc": 125730,
+      "ccc": 89468,
+      "cccc": 34747,
+      "ccccc": 5464
+    },
+    "draw": 48396,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {
+        "Reflective Shielding": 1
+      },
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "dreadnought": 3
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 7
+      }
+    }
+  }
+}

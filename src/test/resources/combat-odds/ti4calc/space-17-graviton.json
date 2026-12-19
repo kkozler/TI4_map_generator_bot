@@ -1,0 +1,74 @@
+{
+  "botSetup": null,
+  "description": "Defender's PDS fire under Graviton Laser System, forcing space-cannon hits onto non-fighter ships. The attacking fleet is deliberately mixed (2 cruisers screened by 4 fighters) so the redirection has somewhere to land: without Graviton the opener eats fighters, with it the cruisers take the hits instead. Measured swing 89.7% -> 80.0% attacker. Note this fixture does NOT share space-16's attacker, so it is not a one-variable delta against it -- an all-non-fighter attacking fleet gives Graviton nothing to redirect and makes the fixture a no-op. See DIVERGENCES.md#graviton-and-afb-coverage-gaps.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T04:26:13.733Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "space-17-graviton",
+  "place": "space",
+  "result": {
+    "attacker": 799540,
+    "attackerSurvivers": {
+      "c": 45244,
+      "cc": 14346,
+      "ccf": 33105,
+      "ccff": 62558,
+      "ccfff": 80074,
+      "ccffff": 48714,
+      "cf": 74843,
+      "cff": 117689,
+      "cfff": 129056,
+      "cffff": 71024,
+      "f": 24360,
+      "ff": 39176,
+      "fff": 39377,
+      "ffff": 19974
+    },
+    "defender": 188861,
+    "defenderSurvivers": {
+      "ppC": 46346,
+      "ppCf": 63133,
+      "ppCff": 55108,
+      "ppCfff": 24274
+    },
+    "draw": 11599,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 2,
+        "fighter": 4
+      }
+    },
+    "defender": {
+      "battleEffects": {
+        "Graviton Laser System": 1
+      },
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "carrier": 1,
+        "fighter": 3,
+        "pds": 2
+      }
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "botSetup": null,
+  "description": "Fire Team on 4 attacking infantry into 4, no ships and no PDS so the whole fixture is one ground combat loop. ti4calc implements the card as +1 rerollBonusTmp on every infantry's and mech's COMBAT roll (core/battleeffect/actioncard.ts:228-241); getHits rerolls each MISSED die once and then zeroes the Tmp field (core/roll.ts:22-37), making it round-1-only and per-die-once — the bot's SelfReroll(1) exactly. Openerless on purpose: ti4calc's gate is `combat`, so bombardment and space cannon are untouched, and there is no point fixturing a step neither engine applies it to.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T05:49:08.062Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "stretch-fire-team",
+  "place": "ground",
+  "result": {
+    "attacker": 676082,
+    "attackerSurvivers": {
+      "i": 134866,
+      "ii": 224410,
+      "iii": 220647,
+      "iiii": 96159
+    },
+    "defender": 293321,
+    "defenderSurvivers": {
+      "i": 109665,
+      "ii": 111705,
+      "iii": 59258,
+      "iiii": 12693
+    },
+    "draw": 30597,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {
+        "Fire Team": 1
+      },
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "infantry": 4
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "infantry": 4
+      }
+    }
+  }
+}

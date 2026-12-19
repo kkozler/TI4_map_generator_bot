@@ -1,0 +1,61 @@
+{
+  "botSetup": null,
+  "description": "Courageous to the End on 4 cruisers a side. ONE unit type on the holder and NO sustainer anywhere, which is what makes the card comparable: ti4calc rolls at the worst-combat unit of the death batch while the bot rolls at the first ship the assignment killed (identical when every candidate is a cruiser), and ti4calc's victim pick has a damage-state tiebreak the bot's positional cost order does not (unreachable when nothing can be damaged). Openerless, so ti4calc's trigger on opener deaths — which the bot deliberately excludes — cannot fire. Both engines roll exactly 2 dice at the dead ship's own combat value, force-destroy the opponent's cheapest ship per hit with no sustain and no cancellation, once per fight, and both still fire when the holder itself was wiped in the same round.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T05:49:25.835Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "stretch-courageous",
+  "place": "space",
+  "result": {
+    "attacker": 646220,
+    "attackerSurvivers": {
+      "c": 172450,
+      "cc": 247788,
+      "ccc": 193996,
+      "cccc": 31986
+    },
+    "defender": 304473,
+    "defenderSurvivers": {
+      "c": 125112,
+      "cc": 112970,
+      "ccc": 54852,
+      "cccc": 11539
+    },
+    "draw": 49307,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {
+        "Courageous to the End": 1
+      },
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 4
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 4
+      }
+    }
+  }
+}

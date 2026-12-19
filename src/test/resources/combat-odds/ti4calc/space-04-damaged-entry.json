@@ -1,0 +1,64 @@
+{
+  "botSetup": null,
+  "description": "Attacker enters with 2 of 3 dreadnoughts already damaged. Exercises pre-damaged entry state and the interaction between damage and the kill order.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T04:01:43.575Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "space-04-damaged-entry",
+  "place": "space",
+  "result": {
+    "attacker": 299754,
+    "attackerSurvivers": {
+      "D-": 119509,
+      "D-D-": 112519,
+      "D-D-D-": 56684,
+      "DD-D-": 11042
+    },
+    "defender": 655699,
+    "defenderSurvivers": {
+      "c": 113590,
+      "cc": 165201,
+      "ccf": 181729,
+      "ccff": 132469,
+      "ccfff": 54015,
+      "ccffff": 8695
+    },
+    "draw": 44547,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {},
+      "damagedUnits": {
+        "dreadnought": 2
+      },
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "dreadnought": 3
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 2,
+        "fighter": 4
+      }
+    }
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "botSetup": {
+    "activePlayer": "attacker",
+    "attacker": {
+      "directHitCharges": 0,
+      "faction": "letnev",
+      "gravitonDeclared": false,
+      "planet": {},
+      "space": {
+        "dn": 3
+      },
+      "techs": [
+        "nes"
+      ]
+    },
+    "defender": {
+      "directHitCharges": 0,
+      "faction": "yssaril",
+      "gravitonDeclared": false,
+      "planet": {},
+      "space": {
+        "ca": 4
+      },
+      "techs": []
+    },
+    "expectedSpec": [
+      "kind=SPACE",
+      "bombardmentBlock shield=false conventions=false",
+      "attacker.group dreadnought x3 dice=1 extra=0 hitsOn=5 first=5 sustain=true damaged=0 fighter=false ship=true cost=4.0 tags=-",
+      "defender.group cruiser x4 dice=1 extra=0 hitsOn=7 first=7 sustain=false damaged=0 fighter=false ship=true cost=2.0 tags=DEVOTION_FODDER",
+      "attacker.effects=[NonEuclidean[]]",
+      "attacker.sustainPolicy=RISK_DIRECT_HIT",
+      "defender.effects=[]",
+      "defender.sustainPolicy=RISK_DIRECT_HIT"
+    ],
+    "invasionOptions": {
+      "blitzDeclared": false,
+      "disableDeclared": false
+    },
+    "planet": "wellon",
+    "surface": "SPACE_WITH_OPENERS",
+    "tile": "19"
+  },
+  "description": "Non-Euclidean Shielding on three Letnev dreadnoughts against four cruisers. Pins `nes` -> SimEffect.NonEuclidean, the one auto-detected duration effect the space corpus never otherwise reaches, and pins the pristine-player contract itself: the KITTED harness player would carry Letnev's starting techs (amd + ps) and both of its faction techs, none of which this battle declares. The attacker wins ~99.3% here against ~93.9% with the card removed, so the win rate does sit high — but the two-sample tolerance at that probability is ~0.14 percentage points and the card is worth 5.4, so a lost NES fails this fixture by a factor of ~38. The survivor histograms carry the rest (one damaged dreadnought left: 2.5% with the card, 14.0% without).",
+  "divergence": null,
+  "engineComparable": false,
+  "engineIncomparableReason": "Table B has no 'Non-Euclidean Shielding' entry. The engine tier's effect table is the set of cards the ENGINE was fixtured against, and NES is a faction tech no engine-tier fixture declares; adding it would be a translator change with its own comparability analysis, not a side effect of authoring a pipeline fixture. The bot reaches the effect from tech data (`nes` -> SimEffect.NonEuclidean in SimEffectDetector), which is exactly what this fixture exists to pin.",
+  "generator": {
+    "generatedAt": "2026-08-02T06:23:31.323Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "pipe-03-nes",
+  "place": "space",
+  "result": {
+    "attacker": 992875,
+    "attackerSurvivers": {
+      "D-": 12204,
+      "D-D-": 47530,
+      "D-D-D-": 208347,
+      "DD-D-": 419093,
+      "DDD": 38370,
+      "DDD-": 267331
+    },
+    "defender": 4946,
+    "defenderSurvivers": {
+      "c": 2964,
+      "cc": 1531,
+      "ccc": 398,
+      "cccc": 53
+    },
+    "draw": 2179,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {
+        "Non-Euclidean Shielding": 1
+      },
+      "damagedUnits": {},
+      "faction": "Barony of Letnev",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "dreadnought": 3
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 4
+      }
+    }
+  }
+}

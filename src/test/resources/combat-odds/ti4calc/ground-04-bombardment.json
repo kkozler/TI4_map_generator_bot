@@ -1,0 +1,59 @@
+{
+  "botSetup": null,
+  "description": "Two dreadnoughts bombard ahead of 4 infantry landing on 3. Baseline for the bombardment opener, and the baseline that ground-05, ground-06 and ground-09 perturb one modifier at a time. The dreadnoughts never fight and never die — they are bombardment platforms only — but ti4calc still lists them in the attacker survivor string.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T05:07:14.039Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "ground-04-bombardment",
+  "place": "ground",
+  "result": {
+    "attacker": 942755,
+    "attackerSurvivers": {
+      "DDi": 44291,
+      "DDii": 131766,
+      "DDiii": 349819,
+      "DDiiii": 416879
+    },
+    "defender": 49204,
+    "defenderSurvivers": {
+      "i": 26152,
+      "ii": 18307,
+      "iii": 4745
+    },
+    "draw": 8041,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "dreadnought": 2,
+        "infantry": 4
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "infantry": 3
+      }
+    }
+  }
+}

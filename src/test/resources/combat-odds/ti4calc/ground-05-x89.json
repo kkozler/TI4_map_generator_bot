@@ -1,0 +1,60 @@
+{
+  "botSetup": null,
+  "description": "ground-04's shape with X-89 Bacterial Weapon on the attacker and a fourth defending infantry. Exercises the doubling of BOTH bombardment and ground-combat hits (core/battleeffect/tech.ts:106-134, two separate hooks).",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T05:07:34.630Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "ground-05-x89",
+  "place": "ground",
+  "result": {
+    "attacker": 957353,
+    "attackerSurvivers": {
+      "DDi": 32802,
+      "DDii": 101622,
+      "DDiii": 239020,
+      "DDiiii": 583909
+    },
+    "defender": 31889,
+    "defenderSurvivers": {
+      "ii": 23575,
+      "iiii": 8314
+    },
+    "draw": 10758,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {
+        "X-89 Bacterial Weapon": 1
+      },
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "dreadnought": 2,
+        "infantry": 4
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "infantry": 4
+      }
+    }
+  }
+}

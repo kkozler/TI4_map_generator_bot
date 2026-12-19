@@ -1,0 +1,61 @@
+{
+  "botSetup": null,
+  "description": "Cruisers with two Direct Hit charges into three dreadnoughts. Exercises the on-enemy-sustain destroy trigger and charge exhaustion; attacker should fare better than an identical fight without the charges.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T04:03:00.768Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "space-08-direct-hit",
+  "place": "space",
+  "result": {
+    "attacker": 396586,
+    "attackerSurvivers": {
+      "c": 158778,
+      "cc": 153570,
+      "ccc": 71481,
+      "cccc": 12757
+    },
+    "defender": 534478,
+    "defenderSurvivers": {
+      "D": 184760,
+      "D-": 178089,
+      "DD": 133552,
+      "DDD": 38077
+    },
+    "draw": 68936,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {
+        "Direct Hit": 2
+      },
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 4
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "dreadnought": 3
+      }
+    }
+  }
+}

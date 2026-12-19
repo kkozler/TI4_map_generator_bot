@@ -1,0 +1,119 @@
+{
+  "botSetup": {
+    "activePlayer": "attacker",
+    "attacker": {
+      "directHitCharges": 0,
+      "faction": "yssaril",
+      "gravitonDeclared": false,
+      "planet": {},
+      "space": {
+        "ca": 2,
+        "ff": 3
+      },
+      "techs": [
+        "cr2",
+        "ff2"
+      ]
+    },
+    "defender": {
+      "directHitCharges": 0,
+      "faction": "yssaril",
+      "gravitonDeclared": false,
+      "planet": {},
+      "space": {
+        "cv": 2,
+        "dn": 2
+      },
+      "techs": [
+        "dn2"
+      ]
+    },
+    "expectedSpec": [
+      "kind=SPACE",
+      "bombardmentBlock shield=false conventions=false",
+      "attacker.group fighter2 x3 dice=1 extra=0 hitsOn=8 first=8 sustain=false damaged=0 fighter=true ship=true cost=0.5 tags=-",
+      "attacker.group cruiser2 x2 dice=1 extra=0 hitsOn=6 first=6 sustain=false damaged=0 fighter=false ship=true cost=2.0 tags=DEVOTION_FODDER",
+      "defender.group carrier x2 dice=1 extra=0 hitsOn=9 first=9 sustain=false damaged=0 fighter=false ship=true cost=3.0 tags=-",
+      "defender.group dreadnought2 x2 dice=1 extra=0 hitsOn=5 first=5 sustain=true damaged=0 fighter=false ship=true cost=4.0 tags=DIRECT_HIT_IMMUNE",
+      "attacker.effects=[]",
+      "attacker.sustainPolicy=RISK_DIRECT_HIT",
+      "defender.effects=[]",
+      "defender.sustainPolicy=RISK_DIRECT_HIT"
+    ],
+    "invasionOptions": {
+      "blitzDeclared": false,
+      "disableDeclared": false
+    },
+    "planet": "wellon",
+    "surface": "SPACE_WITH_OPENERS",
+    "tile": "19"
+  },
+  "description": "Pipeline twin of space-03: Cruiser II + Fighter II against Dreadnought II. The bot side researches cr2/ff2/dn2 on pristine players, so this pins the unit-upgrade tech -> UnitModel swap (`cruiser` -> `cruiser2` at combat 6, `fighter` -> `fighter2` at 8, `dreadnought` -> `dreadnought2` at 5) that the engine tier hard-codes in its Table A. Dreadnought II's printed Direct Hit immunity rides along as a mapped tag with no Direct Hit in play, exactly as in space-03.",
+  "divergence": null,
+  "engineComparable": true,
+  "engineIncomparableReason": null,
+  "generator": {
+    "generatedAt": "2026-08-02T06:22:51.652Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "pipe-01-upgrades",
+  "place": "space",
+  "result": {
+    "attacker": 303528,
+    "attackerSurvivers": {
+      "c": 109869,
+      "cc": 105181,
+      "ccf": 63227,
+      "ccff": 21932,
+      "ccfff": 3319
+    },
+    "defender": 641733,
+    "defenderSurvivers": {
+      "D-": 146510,
+      "D-D-": 186703,
+      "D-D-C": 166169,
+      "D-D-CC": 100960,
+      "DD-CC": 35657,
+      "DDCC": 5734
+    },
+    "draw": 54739,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {
+        "cruiser": true,
+        "fighter": true
+      },
+      "units": {
+        "cruiser": 2,
+        "fighter": 3
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {
+        "dreadnought": true
+      },
+      "units": {
+        "carrier": 2,
+        "dreadnought": 2
+      }
+    }
+  }
+}

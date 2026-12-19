@@ -1,0 +1,62 @@
+{
+  "botSetup": null,
+  "description": "ground-05's shape with defender Bunker instead of attacker X-89. Exercises the -4 to each bombardment roll, which ti4calc models as a permanent hitBonus of -1 x 4 on every bombarding enemy unit (core/battleeffect/actioncard.ts:45-58) and the roll threshold reads as hit - hitBonus (core/roll.ts:17) — so the dreadnoughts bombard at 9 rather than 5.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T05:09:00.161Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "ground-09-bunker",
+  "place": "ground",
+  "result": {
+    "attacker": 596825,
+    "attackerSurvivers": {
+      "DDi": 117784,
+      "DDii": 190688,
+      "DDiii": 194239,
+      "DDiiii": 94114
+    },
+    "defender": 375287,
+    "defenderSurvivers": {
+      "i": 106808,
+      "ii": 134795,
+      "iii": 99869,
+      "iiii": 33815
+    },
+    "draw": 27888,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "dreadnought": 2,
+        "infantry": 4
+      }
+    },
+    "defender": {
+      "battleEffects": {
+        "Bunker": 1
+      },
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "infantry": 4
+      }
+    }
+  }
+}

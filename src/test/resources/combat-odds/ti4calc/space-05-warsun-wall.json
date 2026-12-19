@@ -1,0 +1,62 @@
+{
+  "botSetup": null,
+  "description": "One war sun into a wall of 2 dreadnoughts and 4 fighters. Exercises multi-die combat rolls against a body-count defence; the war sun is expected to lose badly.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T04:02:03.883Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "space-05-warsun-wall",
+  "place": "space",
+  "result": {
+    "attacker": 5107,
+    "attackerSurvivers": {
+      "W": 406,
+      "W-": 4701
+    },
+    "defender": 977203,
+    "defenderSurvivers": {
+      "D-": 10914,
+      "D-D-": 80418,
+      "D-D-f": 114626,
+      "D-D-ff": 71306,
+      "D-D-fff": 366753,
+      "D-D-ffff": 262502,
+      "DD-ffff": 65295,
+      "DDffff": 5389
+    },
+    "draw": 17690,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "warsun": 1
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "dreadnought": 2,
+        "fighter": 4
+      }
+    }
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "botSetup": null,
+  "description": "Attacker meets the 3-non-fighter-ship threshold for Assault Cannon. Exercises the at-start free kill of the opponent cheapest non-fighter ship.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T04:04:30.400Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "space-12-assault-cannon",
+  "place": "space",
+  "result": {
+    "attacker": 817191,
+    "attackerSurvivers": {
+      "c": 104005,
+      "cc": 204444,
+      "ccc": 266687,
+      "cccf": 190539,
+      "cccff": 51516
+    },
+    "defender": 149787,
+    "defenderSurvivers": {
+      "D-": 75463,
+      "D-f": 50607,
+      "D-ff": 20303,
+      "Dff": 3414
+    },
+    "draw": 33022,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {
+        "Assault Cannon": 1
+      },
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 3,
+        "fighter": 2
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "dreadnought": 2,
+        "fighter": 2
+      }
+    }
+  }
+}

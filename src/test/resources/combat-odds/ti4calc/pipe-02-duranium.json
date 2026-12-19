@@ -1,0 +1,106 @@
+{
+  "botSetup": {
+    "activePlayer": "attacker",
+    "attacker": {
+      "directHitCharges": 0,
+      "faction": "yssaril",
+      "gravitonDeclared": false,
+      "planet": {},
+      "space": {
+        "dn": 3
+      },
+      "techs": [
+        "da"
+      ]
+    },
+    "defender": {
+      "directHitCharges": 2,
+      "faction": "yssaril",
+      "gravitonDeclared": false,
+      "planet": {},
+      "space": {
+        "ca": 4
+      },
+      "techs": []
+    },
+    "expectedSpec": [
+      "kind=SPACE",
+      "bombardmentBlock shield=false conventions=false",
+      "attacker.group dreadnought x3 dice=1 extra=0 hitsOn=5 first=5 sustain=true damaged=0 fighter=false ship=true cost=4.0 tags=-",
+      "defender.group cruiser x4 dice=1 extra=0 hitsOn=7 first=7 sustain=false damaged=0 fighter=false ship=true cost=2.0 tags=DEVOTION_FODDER",
+      "attacker.effects=[DuraniumArmor[]]",
+      "attacker.sustainPolicy=RISK_DIRECT_HIT",
+      "defender.effects=[DirectHit[count=2]]",
+      "defender.sustainPolicy=RISK_DIRECT_HIT"
+    ],
+    "invasionOptions": {
+      "blitzDeclared": false,
+      "disableDeclared": false
+    },
+    "planet": "wellon",
+    "surface": "SPACE_WITH_OPENERS",
+    "tile": "19"
+  },
+  "description": "Pipeline twin of space-11: Duranium Armor dreadnoughts against cruisers holding two Direct Hit charges. Pins `da` -> SimEffect.DuraniumArmor (auto-detected from the researched tech) against a DECLARED Direct Hit, which has no board state at all and therefore reaches the mapper only as a hypothetical effect — the milestone-7 toggle layer's own route. Deliberately the Direct-Hit-masked shape rather than the plain 3v3 dreadnought one: that shape is KNOWN-divergent (DIVERGENCES.md#duranium-armor-kill-order-recency) and would test nothing but our ability to rediscover it.",
+  "divergence": null,
+  "engineComparable": true,
+  "engineIncomparableReason": null,
+  "generator": {
+    "generatedAt": "2026-08-02T06:23:11.577Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "pipe-02-duranium",
+  "place": "space",
+  "result": {
+    "attacker": 581309,
+    "attackerSurvivers": {
+      "D": 304622,
+      "D-": 105502,
+      "DD": 133240,
+      "DDD": 37945
+    },
+    "defender": 369055,
+    "defenderSurvivers": {
+      "c": 137944,
+      "cc": 147235,
+      "ccc": 70818,
+      "cccc": 13058
+    },
+    "draw": 49636,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {
+        "Duranium Armor": 1
+      },
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "dreadnought": 3
+      }
+    },
+    "defender": {
+      "battleEffects": {
+        "Direct Hit": 2
+      },
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 4
+      }
+    }
+  }
+}

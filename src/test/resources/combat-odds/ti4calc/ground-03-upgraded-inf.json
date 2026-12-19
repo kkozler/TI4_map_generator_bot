@@ -1,0 +1,64 @@
+{
+  "botSetup": null,
+  "description": "Infantry II on both sides (combat 7 rather than 8). Exercises the ground unit-upgrade transform path; symmetric in kind so the upgrade shows up as a shorter fight rather than as a win-rate swing.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T05:06:54.819Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "ground-03-upgraded-inf",
+  "place": "ground",
+  "result": {
+    "attacker": 767760,
+    "attackerSurvivers": {
+      "i": 114358,
+      "ii": 204342,
+      "iii": 239478,
+      "iiii": 162865,
+      "iiiii": 46717
+    },
+    "defender": 201769,
+    "defenderSurvivers": {
+      "i": 81649,
+      "ii": 75079,
+      "iii": 36945,
+      "iiii": 8096
+    },
+    "draw": 30471,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {
+        "infantry": true
+      },
+      "units": {
+        "infantry": 5
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {
+        "infantry": true
+      },
+      "units": {
+        "infantry": 4
+      }
+    }
+  }
+}

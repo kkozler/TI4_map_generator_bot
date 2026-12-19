@@ -1,0 +1,18 @@
+{
+  "iterations" : 2000,
+  "scenarios" : {
+    "planner:000:empyrean" : [ 0, 2000, 0 ],
+    "planner:101:letnev" : [ 2000, 0, 0 ],
+    "planner:102:mahact" : [ 1, 1999, 0 ],
+    "planner:103:jolnar" : [ 2000, 0, 0 ],
+    "planner:104:ghost" : [ 2000, 0, 0 ],
+    "planner:105:ghost" : [ 2000, 0, 0 ],
+    "planner:106:sol" : [ 1998, 1, 1 ],
+    "planner:201:ghost" : [ 1990, 5, 5 ],
+    "planner:202:mahact" : [ 1965, 21, 14 ],
+    "planner:205:jolnar" : [ 949, 1024, 27 ],
+    "planner:207:ghost" : [ 272, 1603, 125 ],
+    "planner:208:ghost" : [ 2000, 0, 0 ],
+    "landing:000:mrte" : [ 70, 1895, 35 ]
+  }
+}

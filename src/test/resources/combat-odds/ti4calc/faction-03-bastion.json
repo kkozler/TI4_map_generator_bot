@@ -1,0 +1,65 @@
+{
+  "botSetup": null,
+  "description": "The only faction fixture with an opener, and the only asymmetric one: Clan of Saar's Son of Ragh carries ANTI-FIGHTER BARRAGE 6 (x4) on top of combat 5 x2 (core/factions/clanOfSaar.ts:4-31), so the defender shreds most of the attacker's three-fighter screen before the first combat round. Facing it, Last Bastion's The Egeiro rolls a single die at 9 — ti4calc's `count: 1` (core/factions/lastBastion.ts:14-33; note that entry's own `description` string says '9x2' and disagrees with its code, and the bot's data agrees with the CODE). Deliberately lopsided in the defender's favour, so the win rate carries less signal than the survivor histograms do. Last Bastion's planet bonus, mech galvanize, agent, hero and Proxima Targeting VI are all `faction-ability`/`agent`/`faction-tech` and are not auto-applied.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T05:38:47.423Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "faction-03-bastion",
+  "place": "space",
+  "result": {
+    "attacker": 3369,
+    "attackerSurvivers": {
+      "F-": 1619,
+      "F-f": 1121,
+      "F-ff": 479,
+      "F-fff": 122,
+      "Ff": 1,
+      "Fff": 10,
+      "Ffff": 17
+    },
+    "defender": 994767,
+    "defenderSurvivers": {
+      "F-": 11927,
+      "F-f": 39278,
+      "F-ff": 124348,
+      "F-fff": 333099,
+      "Ffff": 486115
+    },
+    "draw": 1864,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Last Bastion",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "fighter": 3,
+        "flagship": 1
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Clan of Saar",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "fighter": 3,
+        "flagship": 1
+      }
+    }
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "botSetup": null,
+  "description": "Two sustainer types a side — flagship plus dreadnought — with identical 5 x2 flagships (Crimson Rebellion's Quietus, Firmament's Heaven's Eye). The engines pick different sustainers (DIVERGENCES.md#sustain-order: ti4calc spends the dreadnought's first, the bot the flagship's), which is count-neutral here because no effect in the fixture cares WHICH unit is damaged and both engines then kill dreadnoughts before the flagship. NO DESTROYERS on purpose: Crimson Rebellion's second `type: 'faction'` entry auto-buffs every destroyer to combat 8 (core/factions/crimsonRebellion.ts:41-53). Its flagship's ability-stripping aura and Firmament's self-repair are `faction-ability` entries and are not auto-applied — which matters, since either would move the numbers a long way.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T05:39:07.043Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "faction-04-crimson",
+  "place": "space",
+  "result": {
+    "attacker": 387990,
+    "attackerSurvivers": {
+      "F-": 170190,
+      "F-D-": 127593,
+      "F-D-D-": 64272,
+      "FD-D-": 21407,
+      "FDD": 373,
+      "FDD-": 4155
+    },
+    "defender": 388886,
+    "defenderSurvivers": {
+      "F-": 170933,
+      "F-D-": 127756,
+      "F-D-D-": 64591,
+      "FD-D-": 21215,
+      "FDD": 358,
+      "FDD-": 4033
+    },
+    "draw": 223124,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Crimson Rebellion",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "dreadnought": 2,
+        "flagship": 1
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Firmament",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "dreadnought": 2,
+        "flagship": 1
+      }
+    }
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "botSetup": null,
+  "description": "Two Destroyer II into fighters screening cruisers. Exercises the upgraded barrage profile (3 dice at 6 rather than 2 at 9) with fewer barrage platforms. The upgrade is decisive here -- the same fleet with base destroyers loses essentially 100% of the time -- but the attacker still only wins ~2%, so the signal sits near the floor and a comparator using absolute percentage-point tolerances will have little power on it. See DIVERGENCES.md#graviton-and-afb-coverage-gaps.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T04:13:58.115Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "space-15-afb-destroyer2",
+  "place": "space",
+  "result": {
+    "attacker": 20574,
+    "attackerSurvivers": {
+      "d": 14152,
+      "dd": 6422
+    },
+    "defender": 972834,
+    "defenderSurvivers": {
+      "c": 36845,
+      "cc": 96850,
+      "ccf": 182445,
+      "ccff": 247053,
+      "ccfff": 226755,
+      "ccffff": 132000,
+      "ccfffff": 44319,
+      "ccffffff": 6567
+    },
+    "draw": 6592,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {
+        "destroyer": true
+      },
+      "units": {
+        "destroyer": 2
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 2,
+        "fighter": 6
+      }
+    }
+  }
+}

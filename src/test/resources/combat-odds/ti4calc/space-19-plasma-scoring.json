@@ -1,0 +1,64 @@
+{
+  "botSetup": null,
+  "description": "space-16 with defender PDS II plus Plasma Scoring. Exercises the upgraded space-cannon hit value stacked with the extra die.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T04:07:08.196Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "space-19-plasma-scoring",
+  "place": "space",
+  "result": {
+    "attacker": 100225,
+    "attackerSurvivers": {
+      "c": 53046,
+      "cc": 38094,
+      "ccc": 9085
+    },
+    "defender": 888731,
+    "defenderSurvivers": {
+      "ppC": 44679,
+      "ppCf": 109434,
+      "ppCff": 267567,
+      "ppCfff": 467051
+    },
+    "draw": 11044,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 3
+      }
+    },
+    "defender": {
+      "battleEffects": {
+        "Plasma Scoring": 1
+      },
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {
+        "pds": true
+      },
+      "units": {
+        "carrier": 1,
+        "fighter": 3,
+        "pds": 2
+      }
+    }
+  }
+}

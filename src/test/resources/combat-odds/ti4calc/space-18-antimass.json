@@ -1,0 +1,62 @@
+{
+  "botSetup": null,
+  "description": "space-16 plus attacker Antimass Deflectors. Exercises the -1 penalty applied to the enemy space-cannon roll.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T04:06:46.316Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "space-18-antimass",
+  "place": "space",
+  "result": {
+    "attacker": 300292,
+    "attackerSurvivers": {
+      "c": 125039,
+      "cc": 123565,
+      "ccc": 51688
+    },
+    "defender": 675176,
+    "defenderSurvivers": {
+      "ppC": 89709,
+      "ppCf": 172907,
+      "ppCff": 247508,
+      "ppCfff": 165052
+    },
+    "draw": 24532,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {
+        "Antimass Deflectors": 1
+      },
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 3
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "carrier": 1,
+        "fighter": 3,
+        "pds": 2
+      }
+    }
+  }
+}

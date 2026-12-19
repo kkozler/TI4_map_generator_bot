@@ -1,0 +1,62 @@
+{
+  "botSetup": null,
+  "description": "ground-06 with attacker Disable. Exercises the card's two simultaneous strips: the defending PDS loses Planetary Shield (so bombardment resolves after all) AND Space Cannon (so the defensive opener disappears) — core/battleeffect/actioncard.ts:135-153.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T05:08:17.702Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "ground-07-disable",
+  "place": "ground",
+  "result": {
+    "attacker": 942525,
+    "attackerSurvivers": {
+      "DDi": 43645,
+      "DDii": 131219,
+      "DDiii": 351087,
+      "DDiiii": 416574
+    },
+    "defender": 49269,
+    "defenderSurvivers": {
+      "pi": 26129,
+      "pii": 18214,
+      "piii": 4926
+    },
+    "draw": 8206,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {
+        "Disable": 1
+      },
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "dreadnought": 2,
+        "infantry": 4
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "infantry": 3,
+        "pds": 1
+      }
+    }
+  }
+}

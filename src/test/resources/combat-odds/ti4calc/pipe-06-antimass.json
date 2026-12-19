@@ -1,0 +1,111 @@
+{
+  "botSetup": {
+    "activePlayer": "attacker",
+    "attacker": {
+      "directHitCharges": 0,
+      "faction": "yssaril",
+      "gravitonDeclared": false,
+      "planet": {},
+      "space": {
+        "ca": 3
+      },
+      "techs": [
+        "amd"
+      ]
+    },
+    "defender": {
+      "directHitCharges": 0,
+      "faction": "yssaril",
+      "gravitonDeclared": false,
+      "planet": {
+        "pd": 2
+      },
+      "space": {
+        "cv": 1,
+        "ff": 3
+      },
+      "techs": []
+    },
+    "expectedSpec": [
+      "kind=SPACE",
+      "bombardmentBlock shield=false conventions=false",
+      "attacker.group cruiser x3 dice=1 extra=0 hitsOn=7 first=7 sustain=false damaged=0 fighter=false ship=true cost=2.0 tags=DEVOTION_FODDER",
+      "defender.group fighter x3 dice=1 extra=0 hitsOn=9 first=9 sustain=false damaged=0 fighter=true ship=true cost=0.5 tags=-",
+      "defender.group carrier x1 dice=1 extra=0 hitsOn=9 first=9 sustain=false damaged=0 fighter=false ship=true cost=3.0 tags=-",
+      "volley SPACE_CANNON_OFFENSE targetsAttacker=true policy=SPACE_CANNON_SHIPS reroll=false",
+      "  volley.group pds x2 dice=1 extra=0 hitsOn=7 bound=false owner=yssaril",
+      "attacker.effects=[]",
+      "attacker.sustainPolicy=RISK_DIRECT_HIT",
+      "defender.effects=[]",
+      "defender.sustainPolicy=RISK_DIRECT_HIT"
+    ],
+    "invasionOptions": {
+      "blitzDeclared": false,
+      "disableDeclared": false
+    },
+    "planet": "wellon",
+    "surface": "SPACE_WITH_OPENERS",
+    "tile": "19"
+  },
+  "description": "Pipeline twin of space-18: space-16's PDS opener with the ATTACKER holding Antimass Deflectors. Pins `amd` -> the -1 on the enemy space-cannon roll, which the bot models as an `opponent_tech` modifier — and that block in CombatModHelper is ACTIVE-PLAYER GATED (it applies only when the rolling player or its opponent is the active player), so this fixture is also the tier's pin on the harness setting an active player at all. The attacker is active here, as it always is when Space Cannon Offense really fires during its tactical action.",
+  "divergence": null,
+  "engineComparable": true,
+  "engineIncomparableReason": null,
+  "generator": {
+    "generatedAt": "2026-08-02T06:24:33.815Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "pipe-06-antimass",
+  "place": "space",
+  "result": {
+    "attacker": 299962,
+    "attackerSurvivers": {
+      "c": 124685,
+      "cc": 123878,
+      "ccc": 51399
+    },
+    "defender": 675630,
+    "defenderSurvivers": {
+      "ppC": 89577,
+      "ppCf": 173113,
+      "ppCff": 247682,
+      "ppCfff": 165258
+    },
+    "draw": 24408,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {
+        "Antimass Deflectors": 1
+      },
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 3
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "carrier": 1,
+        "fighter": 3,
+        "pds": 2
+      }
+    }
+  }
+}

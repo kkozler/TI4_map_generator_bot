@@ -1,0 +1,62 @@
+{
+  "botSetup": null,
+  "description": "Three destroyers into a fighter screen behind a carrier. Exercises base anti-fighter barrage. WEAK WIN-RATE SIGNAL: base AFB is only 2 dice at 9, so it removes ~1.2 fighters before combat, and the defender wins ~94% either way -- swapping the destroyers for AFB-less cruisers (which have strictly better combat) moves the attacker win rate by under half a point. The AFB evidence in this fixture lives in the defender survivor histogram, not the win rate. See DIVERGENCES.md#graviton-and-afb-coverage-gaps.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T04:13:35.386Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "space-14-afb",
+  "place": "space",
+  "result": {
+    "attacker": 56304,
+    "attackerSurvivers": {
+      "d": 21359,
+      "dd": 23425,
+      "ddd": 11520
+    },
+    "defender": 939626,
+    "defenderSurvivers": {
+      "C": 25989,
+      "Cf": 60446,
+      "Cff": 118390,
+      "Cfff": 196607,
+      "Cffff": 249740,
+      "Cfffff": 206223,
+      "Cffffff": 82231
+    },
+    "draw": 4070,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "destroyer": 3
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "carrier": 1,
+        "fighter": 6
+      }
+    }
+  }
+}

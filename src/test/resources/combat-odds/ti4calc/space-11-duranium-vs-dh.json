@@ -1,0 +1,63 @@
+{
+  "botSetup": null,
+  "description": "Duranium Armor dreadnoughts against cruisers holding two Direct Hit charges. Exercises repair racing against sustain punishment -- the interaction most likely to expose a repair/damage-timing bug.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T04:04:06.829Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "space-11-duranium-vs-dh",
+  "place": "space",
+  "result": {
+    "attacker": 582587,
+    "attackerSurvivers": {
+      "D": 305320,
+      "D-": 106064,
+      "DD": 133038,
+      "DDD": 38165
+    },
+    "defender": 367779,
+    "defenderSurvivers": {
+      "c": 137273,
+      "cc": 146838,
+      "ccc": 70779,
+      "cccc": 12889
+    },
+    "draw": 49634,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {
+        "Duranium Armor": 1
+      },
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "dreadnought": 3
+      }
+    },
+    "defender": {
+      "battleEffects": {
+        "Direct Hit": 2
+      },
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "cruiser": 4
+      }
+    }
+  }
+}

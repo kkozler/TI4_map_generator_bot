@@ -1,0 +1,61 @@
+{
+  "botSetup": null,
+  "description": "Asymmetric plain fleets mixing a sustainer, fighters and a carrier. Exercises the default kill order across four unit types with no effects in play.",
+  "divergence": null,
+  "generator": {
+    "generatedAt": "2026-08-02T04:00:54.669Z",
+    "iterations": 1000000,
+    "ti4calcCommit": "aea6f5a4169a423094502ae1fac924eff6bfc329",
+    "ti4calcDirty": [
+      "CLAUDE.md",
+      "package-lock.json"
+    ],
+    "tool": "scripts/ti4calc-fixtures/generate.ts"
+  },
+  "id": "space-02-mixed-plain",
+  "place": "space",
+  "result": {
+    "attacker": 478728,
+    "attackerSurvivers": {
+      "D-": 177687,
+      "D-f": 172291,
+      "D-ff": 102591,
+      "Dff": 26159
+    },
+    "defender": 485937,
+    "defenderSurvivers": {
+      "C": 121671,
+      "Cc": 186250,
+      "Ccc": 139156,
+      "Cccc": 38860
+    },
+    "draw": 35335,
+    "numberOfRolls": 1000000
+  },
+  "spec": {
+    "attacker": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "dreadnought": 1,
+        "fighter": 2
+      }
+    },
+    "defender": {
+      "battleEffects": {},
+      "damagedUnits": {},
+      "faction": "Yssaril",
+      "galvanizedUnits": {},
+      "riskDirectHit": true,
+      "unitUpgrades": {},
+      "units": {
+        "carrier": 1,
+        "cruiser": 3
+      }
+    }
+  }
+}
