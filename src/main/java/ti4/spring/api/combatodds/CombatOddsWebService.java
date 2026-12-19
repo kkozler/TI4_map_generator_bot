@@ -21,7 +21,7 @@ import ti4.service.combat.odds.GroundOddsRequest;
 import ti4.service.combat.odds.OddsRequest;
 import ti4.service.combat.odds.SimEffectLabels;
 import ti4.service.combat.odds.whatif.CombatScope;
-import ti4.service.combat.odds.whatif.OpponentAssumptions;
+import ti4.service.combat.odds.whatif.SwitchSource;
 import ti4.service.combat.odds.whatif.WhatIfToggles;
 import ti4.service.combat.sim.CombatSimCampaignResult;
 import ti4.service.combat.sim.CombatSimResult;
@@ -37,96 +37,90 @@ public class CombatOddsWebService {
     private static final Predicate<UnitModel> SHIPS = UnitModel::getIsShip;
     private static final Predicate<UnitModel> GROUND_FORCES = UnitModel::getIsGroundForce;
 
-    public CombatOddsResponse simulate(Game game, Player requester, CombatOddsRequest request) {
-        if (game.isFowMode()) {
-            throw CombatOddsRefusedException.unprocessable("Combat odds are not available in Fog of War games.");
-        }
-        Battle battle = battle(game, requester, request);
+    public CombatOddsOptions options(Game game, CombatOddsRequest request) {
+        CombatOddsScenario scenario = CombatOddsScenario.of(game, request);
+        return new CombatOddsOptions(new PerSide<>(
+                new CombatOddsOptions.SideOptions(
+                        scenario.techs().attacker(), switchOptions(scenario, request.scope(), true)),
+                new CombatOddsOptions.SideOptions(
+                        scenario.techs().defender(), switchOptions(scenario, request.scope(), false))));
+    }
+
+    public CombatOddsResponse simulate(Game game, CombatOddsRequest request) {
+        Battle battle = new Battle(CombatOddsScenario.of(game, request), request);
         return switch (request.scope()) {
-            case SPACE -> space(battle, request);
-            case GROUND -> ground(battle, request);
-            case CAMPAIGN -> campaign(battle, request);
+            case SPACE -> space(battle);
+            case GROUND -> ground(battle);
+            case CAMPAIGN -> campaign(battle);
         };
     }
 
-    private record Battle(
-            Game game,
-            Tile tile,
-            Planet planet,
-            Player requester,
-            Player attacker,
-            Player defender,
-            CombatOddsRequest.Side attackerSide,
-            CombatOddsRequest.Side defenderSide) {
+    private record Battle(CombatOddsScenario scenario, CombatOddsRequest request) {
 
-        boolean requesterAttacks() {
-            return requester == attacker;
+        Game game() {
+            return scenario.game();
         }
 
-        Player opponent() {
-            return requesterAttacks() ? defender : attacker;
+        Tile tile() {
+            return scenario.tile();
+        }
+
+        Planet planet() {
+            return scenario.planet();
         }
 
         SimSideInput attackerInput(Predicate<UnitModel> kind) {
-            return sideInput(attacker, attackerSide, kind);
+            return sideInput(scenario.attacker(), request.attacker(), kind);
         }
 
         SimSideInput defenderInput(Predicate<UnitModel> kind) {
-            return sideInput(defender, defenderSide, kind);
+            return sideInput(scenario.defender(), request.defender(), kind);
+        }
+
+        Switches switches() {
+            return new Switches(
+                    resolve(scenario, request.scope(), true, request.attacker().switches()),
+                    resolve(scenario, request.scope(), false, request.defender().switches()));
         }
     }
 
-    private record Switches(WhatIfToggles.Resolution own, WhatIfToggles.Resolution assumed) {
+    private record Switches(WhatIfToggles.Resolution attacker, WhatIfToggles.Resolution defender) {
 
         boolean anyApplied() {
-            return !own.applied().isEmpty() || !assumed.applied().isEmpty();
-        }
-
-        SimHypotheticals forAttacker(boolean requesterAttacks) {
-            return requesterAttacks ? own.hypotheticals() : assumed.hypotheticals();
-        }
-
-        SimHypotheticals forDefender(boolean requesterAttacks) {
-            return requesterAttacks ? assumed.hypotheticals() : own.hypotheticals();
-        }
-
-        CombatSimStateMapper.InvasionOptions invasionOptions(boolean requesterAttacks) {
-            return requesterAttacks ? own.invasionOptions() : CombatSimStateMapper.InvasionOptions.NONE;
+            return !attacker.applied().isEmpty() || !defender.applied().isEmpty();
         }
     }
 
-    private static Battle battle(Game game, Player requester, CombatOddsRequest request) {
-        if (request.scope() == null) throw CombatOddsRefusedException.badRequest("A combat scope is required.");
-        if (request.attacker() == null || request.defender() == null) {
-            throw CombatOddsRefusedException.badRequest("Both an attacker and a defender are required.");
-        }
-        Tile tile = request.position() == null ? null : game.getTileByPosition(request.position());
-        if (tile == null) throw CombatOddsRefusedException.badRequest("The system is not on the map.");
-        Planet planet = planet(tile, request);
-        Player attacker = player(game, request.attacker().faction());
-        Player defender = player(game, request.defender().faction());
-        if (attacker == defender) {
-            throw CombatOddsRefusedException.badRequest("The attacker and the defender must be different players.");
-        }
-        if (requester != attacker && requester != defender) {
-            throw CombatOddsRefusedException.unprocessable("You can only run combat odds for a combat you fight in.");
-        }
-        return new Battle(game, tile, planet, requester, attacker, defender, request.attacker(), request.defender());
+    private static CombatScope switchScope(CombatOddsScenario scenario, CombatOddsScope scope, boolean attackerSide) {
+        return scope == CombatOddsScope.SPACE
+                ? new CombatScope(SimCombatKind.SPACE, true, attackerSide, null)
+                : new CombatScope(SimCombatKind.GROUND, true, attackerSide, scenario.planet());
     }
 
-    private static Planet planet(Tile tile, CombatOddsRequest request) {
-        if (request.scope() == CombatOddsScope.SPACE) return null;
-        Planet planet = request.planet() == null ? null : tile.getUnitHolderFromPlanet(request.planet());
-        if (planet == null) throw CombatOddsRefusedException.badRequest("The planet is not in that system.");
-        return planet;
+    private static SwitchSource source(CombatOddsScenario scenario, boolean attackerSide) {
+        return SwitchSource.catalog(scenario.game(), attackerSide ? scenario.attacker() : scenario.defender());
     }
 
-    private static Player player(Game game, String faction) {
-        Player player = faction == null ? null : game.getPlayerFromColorOrFaction(faction);
-        if (player == null || !player.isRealPlayer()) {
-            throw CombatOddsRefusedException.badRequest("No player plays " + faction + " in this game.");
-        }
-        return player;
+    private static List<CombatOddsOptions.Switch> switchOptions(
+            CombatOddsScenario scenario, CombatOddsScope scope, boolean attackerSide) {
+        return WhatIfToggles.availableToggles(
+                        scenario.game(),
+                        scenario.tile(),
+                        source(scenario, attackerSide),
+                        switchScope(scenario, scope, attackerSide))
+                .stream()
+                .map(option -> new CombatOddsOptions.Switch(option.token(), option.label(), option.description()))
+                .toList();
+    }
+
+    private static WhatIfToggles.Resolution resolve(
+            CombatOddsScenario scenario, CombatOddsScope scope, boolean attackerSide, List<String> tokens) {
+        return WhatIfToggles.resolve(
+                scenario.game(),
+                scenario.tile(),
+                source(scenario, attackerSide),
+                switchScope(scenario, scope, attackerSide),
+                tokens);
     }
 
     private static SimSideInput sideInput(Player player, CombatOddsRequest.Side side, Predicate<UnitModel> kind) {
@@ -162,9 +156,8 @@ public class CombatOddsWebService {
         return units;
     }
 
-    private static CombatOddsResponse space(Battle battle, CombatOddsRequest request) {
-        CombatScope scope = new CombatScope(SimCombatKind.SPACE, true, battle.requesterAttacks(), null);
-        Switches switches = resolve(battle, scope, request);
+    private static CombatOddsResponse space(Battle battle) {
+        Switches switches = battle.switches();
         SimSideInput attacker = battle.attackerInput(SHIPS);
         SimSideInput defender = battle.defenderInput(SHIPS);
         OddsRequest baseline = new OddsRequest(battle.game(), battle.tile(), attacker, defender);
@@ -175,27 +168,19 @@ public class CombatOddsWebService {
             OddsRequest whatIf = new OddsRequest(
                     battle.game(),
                     battle.tile(),
-                    attacker.withHypotheticals(switches.forAttacker(battle.requesterAttacks())),
-                    defender.withHypotheticals(switches.forDefender(battle.requesterAttacks())));
+                    attacker.withHypotheticals(switches.attacker().hypotheticals()),
+                    defender.withHypotheticals(switches.defender().hypotheticals()));
             CombatOddsService.WhatIfOutcome pair = CombatOddsService.computeWhatIf(baseline, whatIf);
             shown = pair.whatIf();
             baselineResult = spaceResult(pair.baseline().result());
         } else {
             shown = CombatOddsService.compute(baseline);
         }
-        return response(
-                battle,
-                scope,
-                request,
-                switches,
-                spaceResult(shown.result()),
-                baselineResult,
-                modelled(List.of(shown.spec())));
+        return response(battle, switches, spaceResult(shown.result()), baselineResult, List.of(shown.spec()));
     }
 
-    private static CombatOddsResponse ground(Battle battle, CombatOddsRequest request) {
-        CombatScope scope = groundScope(battle);
-        Switches switches = resolve(battle, scope, request);
+    private static CombatOddsResponse ground(Battle battle) {
+        Switches switches = battle.switches();
         SimSideInput attacker = battle.attackerInput(GROUND_FORCES);
         SimSideInput defender = battle.defenderInput(GROUND_FORCES);
         GroundOddsRequest baseline =
@@ -208,31 +193,23 @@ public class CombatOddsWebService {
                     battle.game(),
                     battle.tile(),
                     battle.planet(),
-                    attacker.withHypotheticals(switches.forAttacker(battle.requesterAttacks())),
-                    defender.withHypotheticals(switches.forDefender(battle.requesterAttacks())),
-                    switches.invasionOptions(battle.requesterAttacks()));
+                    attacker.withHypotheticals(switches.attacker().hypotheticals()),
+                    defender.withHypotheticals(switches.defender().hypotheticals()),
+                    switches.attacker().invasionOptions());
             CombatOddsService.GroundWhatIfOutcome pair = CombatOddsService.computeWhatIfInvasion(baseline, whatIf);
             shown = pair.whatIf();
             baselineResult = groundResult(pair.baseline().figures());
         } else {
             shown = CombatOddsService.computeInvasion(baseline);
         }
-        return response(
-                battle,
-                scope,
-                request,
-                switches,
-                groundResult(shown.figures()),
-                baselineResult,
-                modelled(List.of(shown.spec())));
+        return response(battle, switches, groundResult(shown.figures()), baselineResult, List.of(shown.spec()));
     }
 
-    private static CombatOddsResponse campaign(Battle battle, CombatOddsRequest request) {
-        CombatScope scope = groundScope(battle);
-        Switches switches = resolve(battle, scope, request);
+    private static CombatOddsResponse campaign(Battle battle) {
+        Switches switches = battle.switches();
         SimSideInput spaceAttacker = battle.attackerInput(SHIPS);
         SimSideInput spaceDefender = spaceAttacker.unitCounts().isEmpty()
-                ? new SimSideInput(battle.defender(), Map.of(), Map.of(), SimHypotheticals.NONE, true)
+                ? new SimSideInput(battle.scenario().defender(), Map.of(), Map.of(), SimHypotheticals.NONE, true)
                 : battle.defenderInput(SHIPS);
         SimSideInput groundAttacker = battle.attackerInput(GROUND_FORCES);
         SimSideInput groundDefender = battle.defenderInput(GROUND_FORCES);
@@ -254,9 +231,9 @@ public class CombatOddsWebService {
                     battle.planet(),
                     spaceAttacker,
                     spaceDefender,
-                    groundAttacker.withHypotheticals(switches.forAttacker(battle.requesterAttacks())),
-                    groundDefender.withHypotheticals(switches.forDefender(battle.requesterAttacks())),
-                    switches.invasionOptions(battle.requesterAttacks()));
+                    groundAttacker.withHypotheticals(switches.attacker().hypotheticals()),
+                    groundDefender.withHypotheticals(switches.defender().hypotheticals()),
+                    switches.attacker().invasionOptions());
             CombatOddsService.CampaignWhatIfOutcome pair = CombatOddsService.computeWhatIfCampaign(baseline, whatIf);
             shown = pair.whatIf();
             baselineResult = campaignResult(pair.baseline().result());
@@ -266,51 +243,19 @@ public class CombatOddsWebService {
         List<CombatSimStateMapper.SimBattleSpec> specs = new ArrayList<>();
         if (shown.spec().spaceSpec() != null) specs.add(shown.spec().spaceSpec());
         specs.add(shown.spec().invasionSpec());
-        return response(
-                battle, scope, request, switches, campaignResult(shown.result()), baselineResult, modelled(specs));
-    }
-
-    private static CombatScope groundScope(Battle battle) {
-        return battle.requesterAttacks()
-                ? CombatScope.groundAttacker(true, battle.planet())
-                : CombatScope.groundDefender(true, battle.planet());
-    }
-
-    private static Switches resolve(Battle battle, CombatScope scope, CombatOddsRequest request) {
-        WhatIfToggles.Resolution own =
-                WhatIfToggles.resolve(battle.game(), battle.tile(), battle.requester(), scope, request.toggles());
-        WhatIfToggles.Resolution assumed = OpponentAssumptions.resolve(
-                battle.game(), battle.tile(), battle.requester(), battle.opponent(), scope, request.assumptions());
-        return new Switches(own, assumed);
+        return response(battle, switches, campaignResult(shown.result()), baselineResult, specs);
     }
 
     private static CombatOddsResponse response(
             Battle battle,
-            CombatScope scope,
-            CombatOddsRequest request,
             Switches switches,
             CombatOddsResponse.Result result,
             CombatOddsResponse.Result baseline,
-            CombatOddsResponse.Modelled modelled) {
-        List<CombatOddsResponse.Toggle> toggles = toggles(
-                WhatIfToggles.availableToggles(battle.game(), battle.tile(), battle.requester(), scope),
-                request.toggles());
-        List<CombatOddsResponse.Toggle> assumptions = toggles(
-                OpponentAssumptions.availableAssumptions(
-                        battle.game(), battle.tile(), battle.requester(), battle.opponent(), scope),
-                request.assumptions());
-        List<String> dropped = new ArrayList<>(droppedTokens(request.toggles(), switches.own()));
-        dropped.addAll(droppedTokens(request.assumptions(), switches.assumed()));
-        return new CombatOddsResponse(result, baseline, toggles, assumptions, dropped, modelled);
-    }
-
-    private static List<CombatOddsResponse.Toggle> toggles(
-            List<WhatIfToggles.ToggleOption> options, Collection<String> onTokens) {
-        Set<String> on = new HashSet<>(onTokens);
-        return options.stream()
-                .map(option -> new CombatOddsResponse.Toggle(
-                        option.token(), option.label(), option.description(), on.contains(option.token())))
-                .toList();
+            List<CombatSimStateMapper.SimBattleSpec> specs) {
+        PerSide<List<String>> dropped = new PerSide<>(
+                droppedTokens(battle.request().attacker().switches(), switches.attacker()),
+                droppedTokens(battle.request().defender().switches(), switches.defender()));
+        return new CombatOddsResponse(result, baseline, dropped, modelled(specs));
     }
 
     private static List<String> droppedTokens(Collection<String> requested, WhatIfToggles.Resolution resolution) {
@@ -319,8 +264,8 @@ public class CombatOddsWebService {
         return requested.stream().filter(token -> !applied.contains(token)).toList();
     }
 
-    private static CombatOddsResponse.Modelled modelled(List<CombatSimStateMapper.SimBattleSpec> specs) {
-        return new CombatOddsResponse.Modelled(modelledLabels(specs, true), modelledLabels(specs, false));
+    private static PerSide<List<String>> modelled(List<CombatSimStateMapper.SimBattleSpec> specs) {
+        return new PerSide<>(modelledLabels(specs, true), modelledLabels(specs, false));
     }
 
     private static List<String> modelledLabels(List<CombatSimStateMapper.SimBattleSpec> specs, boolean attackerSide) {

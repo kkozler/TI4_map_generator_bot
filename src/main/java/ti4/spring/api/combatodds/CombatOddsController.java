@@ -23,7 +23,14 @@ public class CombatOddsController {
     @SetupRequestContext(save = false)
     @PreAuthorize("@security.canAccessGame(#gameName)")
     public CombatOddsResponse simulate(@PathVariable String gameName, @RequestBody CombatOddsRequest request) {
-        return combatOddsWebService.simulate(RequestContext.getGame(), RequestContext.getPlayer(), request);
+        return combatOddsWebService.simulate(RequestContext.getGame(), request);
+    }
+
+    @PostMapping("/options")
+    @SetupRequestContext(save = false)
+    @PreAuthorize("@security.canAccessGame(#gameName)")
+    public CombatOddsOptions options(@PathVariable String gameName, @RequestBody CombatOddsRequest request) {
+        return combatOddsWebService.options(RequestContext.getGame(), request);
     }
 
     @ExceptionHandler(CombatOddsRefusedException.class)

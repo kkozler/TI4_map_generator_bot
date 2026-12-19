@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import ti4.game.Player;
 import ti4.game.Tile;
+import ti4.helpers.Units;
 import ti4.helpers.Units.UnitType;
 import ti4.testUtils.BaseTi4Test;
 import ti4.testUtils.CombatTestHarness;
@@ -21,7 +22,26 @@ class CombatOddsWebServiceTest extends BaseTi4Test {
 
     private final CombatOddsWebService service = new CombatOddsWebService();
 
-    // Sol attacks a Mentak fleet sitting in a planetless system; Sol is the viewer.
+    private static CombatOddsRequest.Side side(Player player, Map<String, Integer> units) {
+        return new CombatOddsRequest.Side(player.getFaction(), units, Map.of(), null, null, List.of());
+    }
+
+    private static CombatOddsRequest.Side withSwitches(CombatOddsRequest.Side side, List<String> switches) {
+        return new CombatOddsRequest.Side(
+                side.faction(), side.units(), side.damaged(), side.techs(), side.pds(), switches);
+    }
+
+    private static CombatOddsRequest.Side withTechs(CombatOddsRequest.Side side, List<String> techs) {
+        return new CombatOddsRequest.Side(
+                side.faction(), side.units(), side.damaged(), techs, side.pds(), side.switches());
+    }
+
+    private static CombatOddsRequest.Side withPds(CombatOddsRequest.Side side, int pds) {
+        return new CombatOddsRequest.Side(
+                side.faction(), side.units(), side.damaged(), side.techs(), pds, side.switches());
+    }
+
+    // Sol attacks two Mentak cruisers in a planetless system. Nobody holds a card.
     private static final class SpaceFixture {
         final CombatTestHarness harness = new CombatTestHarness();
         final Player sol = harness.player("sol");
@@ -32,16 +52,22 @@ class CombatOddsWebServiceTest extends BaseTi4Test {
             CombatTestHarness.add(tile, mentak, UnitType.Cruiser, 2);
         }
 
-        CombatOddsRequest request(Map<String, Integer> solUnits, List<String> toggles) {
+        CombatOddsRequest request(CombatOddsRequest.Side attacker) {
             return new CombatOddsRequest(
-                    tile.getPosition(),
-                    null,
-                    CombatOddsScope.SPACE,
-                    new CombatOddsRequest.Side(sol.getFaction(), solUnits, Map.of()),
-                    new CombatOddsRequest.Side(mentak.getFaction(), Map.of("ca", 2), Map.of()),
-                    toggles,
-                    List.of());
+                    tile.getPosition(), null, CombatOddsScope.SPACE, attacker, side(mentak, Map.of("ca", 2)));
         }
+
+        CombatOddsRequest.Side sol(Map<String, Integer> units) {
+            return side(sol, units);
+        }
+    }
+
+    private static String switchToken(CombatOddsOptions.SideOptions options, String label) {
+        return options.switches().stream()
+                .filter(option -> option.label().startsWith(label))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError(label + " is not offered: " + options.switches()))
+                .token();
     }
 
     @Test
@@ -49,7 +75,7 @@ class CombatOddsWebServiceTest extends BaseTi4Test {
         SpaceFixture fixture = new SpaceFixture();
 
         CombatOddsResponse response =
-                service.simulate(fixture.harness.game, fixture.sol, fixture.request(Map.of("dn", 2), List.of()));
+                service.simulate(fixture.harness.game, fixture.request(fixture.sol(Map.of("dn", 2))));
 
         CombatOddsResponse.Result result = response.result();
         assertEquals(1.0, result.attackerWins() + result.defenderWins() + result.draws(), 1e-9);
@@ -59,37 +85,81 @@ class CombatOddsWebServiceTest extends BaseTi4Test {
     }
 
     @Test
-    void aSwitchedOnActionCardComesWithABaselineAndEchoesAsOn() {
+    void bothSidesAreOfferedActionCardsFromTheDeckWithoutHoldingThem() {
         SpaceFixture fixture = new SpaceFixture();
-        fixture.sol.setActionCard("mb1");
-        CombatOddsResponse offered =
-                service.simulate(fixture.harness.game, fixture.sol, fixture.request(Map.of("dn", 2), List.of()));
-        String moraleBoost = offered.toggles().stream()
-                .filter(toggle -> toggle.token().startsWith("a.mb"))
-                .findFirst()
-                .orElseThrow()
-                .token();
 
-        CombatOddsResponse response = service.simulate(
-                fixture.harness.game, fixture.sol, fixture.request(Map.of("dn", 2), List.of(moraleBoost)));
+        CombatOddsOptions options =
+                service.options(fixture.harness.game, fixture.request(fixture.sol(Map.of("dn", 2))));
 
-        assertNotNull(response.baseline());
-        assertTrue(response.result().attackerWins() >= response.baseline().attackerWins());
-        assertTrue(response.toggles().stream()
-                .filter(toggle -> toggle.token().equals(moraleBoost))
-                .allMatch(CombatOddsResponse.Toggle::on));
-        assertTrue(response.dropped().isEmpty());
+        switchToken(options.sides().attacker(), "Morale Boost");
+        switchToken(options.sides().defender(), "Morale Boost");
+        assertTrue(fixture.sol.getActionCards().isEmpty());
     }
 
     @Test
-    void aTokenTheViewerCannotUseIsReportedAsDropped() {
+    void aSwitchedOnActionCardComesWithABaseline() {
+        SpaceFixture fixture = new SpaceFixture();
+        CombatOddsRequest plain = fixture.request(fixture.sol(Map.of("dn", 2)));
+        String moraleBoost =
+                switchToken(service.options(fixture.harness.game, plain).sides().attacker(), "Morale Boost");
+
+        CombatOddsResponse response = service.simulate(
+                fixture.harness.game,
+                fixture.request(withSwitches(fixture.sol(Map.of("dn", 2)), List.of(moraleBoost))));
+
+        assertNotNull(response.baseline());
+        assertTrue(response.result().attackerWins() >= response.baseline().attackerWins());
+        assertTrue(response.dropped().attacker().isEmpty());
+    }
+
+    @Test
+    void aTokenTheSideCannotUseIsReportedAsDropped() {
         SpaceFixture fixture = new SpaceFixture();
 
         CombatOddsResponse response = service.simulate(
-                fixture.harness.game, fixture.sol, fixture.request(Map.of("dn", 2), List.of("a.notacard")));
+                fixture.harness.game,
+                fixture.request(withSwitches(fixture.sol(Map.of("dn", 2)), List.of("a.notacard"))));
 
-        assertEquals(List.of("a.notacard"), response.dropped());
+        assertEquals(List.of("a.notacard"), response.dropped().attacker());
+        assertEquals(List.of(), response.dropped().defender());
         assertNull(response.baseline());
+    }
+
+    @Test
+    void researchingAUnitUpgradeInTheScenarioChangesTheOddsButNotTheGame() {
+        SpaceFixture fixture = new SpaceFixture();
+        CombatOddsOptions options =
+                service.options(fixture.harness.game, fixture.request(fixture.sol(Map.of("dd", 2))));
+        CombatOddsOptions.Tech destroyerII = options.sides().attacker().techs().stream()
+                .filter(tech -> "dd2".equals(tech.id()))
+                .findFirst()
+                .orElseThrow();
+        assertFalse(destroyerII.researched());
+        assertTrue(destroyerII.unitUpgrade());
+
+        CombatOddsResponse plain =
+                service.simulate(fixture.harness.game, fixture.request(fixture.sol(Map.of("dd", 2))));
+        CombatOddsResponse upgraded = service.simulate(
+                fixture.harness.game, fixture.request(withTechs(fixture.sol(Map.of("dd", 2)), List.of("dd2"))));
+
+        assertTrue(
+                upgraded.result().attackerWins() > plain.result().attackerWins(),
+                "destroyers hit on 8 instead of 9 once upgraded");
+        assertFalse(fixture.sol.getTechs().contains("dd2"));
+        assertFalse(fixture.sol.getUnitsOwned().contains("destroyer2"));
+    }
+
+    @Test
+    void anUnknownTechnologyIsABadRequest() {
+        SpaceFixture fixture = new SpaceFixture();
+
+        CombatOddsRefusedException refused = assertThrows(
+                CombatOddsRefusedException.class,
+                () -> service.simulate(
+                        fixture.harness.game,
+                        fixture.request(withTechs(fixture.sol(Map.of("dn", 2)), List.of("notatech")))));
+
+        assertEquals(HttpStatus.BAD_REQUEST, refused.getStatus());
     }
 
     @Test
@@ -99,21 +169,25 @@ class CombatOddsWebServiceTest extends BaseTi4Test {
 
         CombatOddsRefusedException refused = assertThrows(
                 CombatOddsRefusedException.class,
-                () -> service.simulate(fixture.harness.game, fixture.sol, fixture.request(Map.of("dn", 2), List.of())));
+                () -> service.simulate(fixture.harness.game, fixture.request(fixture.sol(Map.of("dn", 2)))));
 
         assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, refused.getStatus());
     }
 
     @Test
-    void aViewerWhoFightsNeitherSideIsRefused() {
+    void aSideCannotFightItself() {
         SpaceFixture fixture = new SpaceFixture();
-        Player hacan = fixture.harness.player("hacan");
+        CombatOddsRequest request = new CombatOddsRequest(
+                fixture.tile.getPosition(),
+                null,
+                CombatOddsScope.SPACE,
+                fixture.sol(Map.of("dn", 1)),
+                fixture.sol(Map.of("dn", 1)));
 
-        CombatOddsRefusedException refused = assertThrows(
-                CombatOddsRefusedException.class,
-                () -> service.simulate(fixture.harness.game, hacan, fixture.request(Map.of("dn", 2), List.of())));
+        CombatOddsRefusedException refused =
+                assertThrows(CombatOddsRefusedException.class, () -> service.simulate(fixture.harness.game, request));
 
-        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, refused.getStatus());
+        assertEquals(HttpStatus.BAD_REQUEST, refused.getStatus());
     }
 
     @Test
@@ -122,44 +196,71 @@ class CombatOddsWebServiceTest extends BaseTi4Test {
 
         CombatOddsRefusedException refused = assertThrows(
                 CombatOddsRefusedException.class,
-                () -> service.simulate(fixture.harness.game, fixture.sol, fixture.request(Map.of("zz", 1), List.of())));
+                () -> service.simulate(fixture.harness.game, fixture.request(fixture.sol(Map.of("zz", 1)))));
 
         assertEquals(HttpStatus.BAD_REQUEST, refused.getStatus());
     }
 
-    @Test
-    void theDefendingViewerGetsTheirOwnSwitches() {
-        SpaceFixture fixture = new SpaceFixture();
-        fixture.mentak.setActionCard("mb1");
+    // Sol lands four infantry on a planet Mentak holds with one infantry.
+    private static final class GroundFixture {
+        final CombatTestHarness harness = new CombatTestHarness();
+        final Player sol = harness.player("sol");
+        final Player mentak = harness.player("mentak");
+        final Tile tile = harness.tile("26");
+        final String planet = tile.getPlanetUnitHolders().getFirst().getName();
 
-        CombatOddsResponse response =
-                service.simulate(fixture.harness.game, fixture.mentak, fixture.request(Map.of("dn", 2), List.of()));
+        GroundFixture() {
+            CombatTestHarness.add(tile, planet, mentak, UnitType.Infantry, 1);
+        }
 
-        assertTrue(response.toggles().stream().anyMatch(toggle -> toggle.token().startsWith("a.mb")));
+        CombatOddsRequest request(CombatOddsRequest.Side defender) {
+            return new CombatOddsRequest(
+                    tile.getPosition(), planet, CombatOddsScope.GROUND, side(sol, Map.of("gf", 4)), defender);
+        }
+
+        CombatOddsRequest.Side mentak() {
+            return side(mentak, Map.of("gf", 1));
+        }
     }
 
     @Test
     void groundOddsReportTheChanceOfTakingThePlanet() {
-        CombatTestHarness harness = new CombatTestHarness();
-        Player sol = harness.player("sol");
-        Player mentak = harness.player("mentak");
-        Tile tile = harness.tile("26");
-        String planet = tile.getPlanetUnitHolders().getFirst().getName();
-        CombatTestHarness.add(tile, planet, mentak, UnitType.Infantry, 1);
-        CombatOddsRequest request = new CombatOddsRequest(
-                tile.getPosition(),
-                planet,
-                CombatOddsScope.GROUND,
-                new CombatOddsRequest.Side(sol.getFaction(), Map.of("gf", 4), Map.of()),
-                new CombatOddsRequest.Side(mentak.getFaction(), Map.of("gf", 1), Map.of()),
-                List.of(),
-                List.of());
+        GroundFixture fixture = new GroundFixture();
 
-        CombatOddsResponse response = service.simulate(harness.game, sol, request);
+        CombatOddsResponse response = service.simulate(fixture.harness.game, fixture.request(fixture.mentak()));
 
         assertNotNull(response.result().planetTaken());
         assertTrue(response.result().planetTaken() > 0.8, "four infantry take a planet held by one");
         assertFalse(response.result().planetTaken() > 1.0);
+    }
+
+    @Test
+    void defendingPdsInTheScenarioShootTheLandingForceButStayOffTheBoard() {
+        GroundFixture fixture = new GroundFixture();
+
+        CombatOddsResponse without = service.simulate(fixture.harness.game, fixture.request(fixture.mentak()));
+        CombatOddsResponse with = service.simulate(fixture.harness.game, fixture.request(withPds(fixture.mentak(), 3)));
+
+        assertTrue(
+                with.result().planetTaken() < without.result().planetTaken(),
+                "three PDS fire space cannon defense at the landing infantry");
+        assertEquals(
+                0,
+                fixture.tile
+                        .getUnitHolderFromPlanet(fixture.planet)
+                        .getUnitCount(Units.getUnitKey(UnitType.Pds, fixture.mentak.getColorID())));
+    }
+
+    @Test
+    void theDefenderIsOfferedBunkerAgainstAnInvasion() {
+        GroundFixture fixture = new GroundFixture();
+
+        CombatOddsOptions options = service.options(fixture.harness.game, fixture.request(fixture.mentak()));
+
+        assertTrue(
+                options.sides().defender().switches().stream().anyMatch(option -> "e.bunker".equals(option.token())));
+        assertTrue(
+                options.sides().attacker().switches().stream().noneMatch(option -> "e.bunker".equals(option.token())));
     }
 
     @Test
@@ -175,12 +276,10 @@ class CombatOddsWebServiceTest extends BaseTi4Test {
                 tile.getPosition(),
                 planet,
                 CombatOddsScope.CAMPAIGN,
-                new CombatOddsRequest.Side(sol.getFaction(), Map.of("dn", 2, "gf", 4), Map.of()),
-                new CombatOddsRequest.Side(mentak.getFaction(), Map.of("dd", 1, "gf", 1), Map.of()),
-                List.of(),
-                List.of());
+                side(sol, Map.of("dn", 2, "gf", 4)),
+                side(mentak, Map.of("dd", 1, "gf", 1)));
 
-        CombatOddsResponse response = service.simulate(harness.game, sol, request);
+        CombatOddsResponse response = service.simulate(harness.game, request);
 
         CombatOddsResponse.Result result = response.result();
         assertEquals(1.0, result.attackerWins() + result.defenderWins() + result.draws(), 1e-9);

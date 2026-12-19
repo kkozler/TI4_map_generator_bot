@@ -51,6 +51,7 @@ public final class WhatIfToggles {
     private static final String BLITZ_NAME = "Blitz";
     private static final String DISABLE_NAME = "Disable";
     private static final String MANEUVERING_JETS_NAME = "Maneuvering Jets";
+    private static final String BUNKER_ALIAS = "bunker";
 
     private static final String WAR_FUNDING_PN = "war_funding";
 
@@ -106,12 +107,12 @@ public final class WhatIfToggles {
 
     @FunctionalInterface
     interface ToggleAvailability {
-        boolean offered(Game game, Tile tile, Player requester, CombatScope scope);
+        boolean offered(Game game, Tile tile, SwitchSource side, CombatScope scope);
     }
 
     @FunctionalInterface
     interface ToggleFactory {
-        ToggleOption create(Game game, Tile tile, Player requester, CombatScope scope);
+        ToggleOption create(Game game, Tile tile, SwitchSource side, CombatScope scope);
     }
 
     record BespokeToggleProvider(
@@ -150,6 +151,7 @@ public final class WhatIfToggles {
                     "Their PDS lose Planetary Shield and Space Cannon for this invasion (Action Card)",
                     Contribution.InvasionOption.DISABLE),
             maneuveringJetsProvider(),
+            bunkerProvider(),
             proximaProvider());
 
     public static List<ToggleOption> availableToggles(Game game, Tile tile, Player requester, boolean openersIncluded) {
@@ -157,8 +159,12 @@ public final class WhatIfToggles {
     }
 
     public static List<ToggleOption> availableToggles(Game game, Tile tile, Player requester, CombatScope scope) {
+        return availableToggles(game, tile, SwitchSource.hand(requester), scope);
+    }
+
+    public static List<ToggleOption> availableToggles(Game game, Tile tile, SwitchSource side, CombatScope scope) {
         return availableTogglesWithBespoke(
-                game, tile, requester, scope, Mapper.getCombatModifiers().values());
+                game, tile, side, scope, Mapper.getCombatModifiers().values());
     }
 
     static List<ToggleOption> availableTogglesWithBespoke(
@@ -168,26 +174,33 @@ public final class WhatIfToggles {
 
     static List<ToggleOption> availableTogglesWithBespoke(
             Game game, Tile tile, Player requester, CombatScope scope, Collection<CombatModifierModel> universe) {
+        return availableTogglesWithBespoke(game, tile, SwitchSource.hand(requester), scope, universe);
+    }
+
+    static List<ToggleOption> availableTogglesWithBespoke(
+            Game game, Tile tile, SwitchSource side, CombatScope scope, Collection<CombatModifierModel> universe) {
         List<ToggleOption> bespoke = new ArrayList<>();
         for (BespokeToggleProvider provider : BESPOKE_PROVIDERS) {
-            if (provider.availability().offered(game, tile, requester, scope)) {
-                bespoke.add(provider.factory().create(game, tile, requester, scope));
+            if (provider.availability().offered(game, tile, side, scope)) {
+                bespoke.add(provider.factory().create(game, tile, side, scope));
             }
         }
         bespoke.sort(Comparator.comparing(ToggleOption::token));
-        List<ToggleOption> options = modifierOptions(tile, requester, scope, universe, MAX_OPTIONS - bespoke.size());
+        int cap = side.optionCap() == Integer.MAX_VALUE ? Integer.MAX_VALUE : side.optionCap() - bespoke.size();
+        List<ToggleOption> options = modifierOptions(tile, side, scope, universe, cap);
         options.addAll(bespoke);
         return List.copyOf(options);
     }
 
     static List<ToggleOption> availableToggles(
             Game game, Tile tile, Player requester, boolean openersIncluded, Collection<CombatModifierModel> universe) {
-        return List.copyOf(modifierOptions(tile, requester, CombatScope.space(openersIncluded), universe, MAX_OPTIONS));
+        return List.copyOf(modifierOptions(
+                tile, SwitchSource.hand(requester), CombatScope.space(openersIncluded), universe, MAX_OPTIONS));
     }
 
     static List<ToggleOption> availableToggles(
             Game game, Tile tile, Player requester, CombatScope scope, Collection<CombatModifierModel> universe) {
-        return List.copyOf(modifierOptions(tile, requester, scope, universe, MAX_OPTIONS));
+        return List.copyOf(modifierOptions(tile, SwitchSource.hand(requester), scope, universe, MAX_OPTIONS));
     }
 
     public static Resolution resolve(
@@ -197,8 +210,13 @@ public final class WhatIfToggles {
 
     public static Resolution resolve(
             Game game, Tile tile, Player requester, CombatScope scope, Collection<String> selectedTokens) {
+        return resolve(game, tile, SwitchSource.hand(requester), scope, selectedTokens);
+    }
+
+    public static Resolution resolve(
+            Game game, Tile tile, SwitchSource side, CombatScope scope, Collection<String> selectedTokens) {
         Map<String, ToggleOption> byToken = new LinkedHashMap<>();
-        for (ToggleOption option : availableToggles(game, tile, requester, scope)) {
+        for (ToggleOption option : availableToggles(game, tile, side, scope)) {
             byToken.putIfAbsent(option.token(), option);
         }
         List<ToggleOption> applied = new ArrayList<>();
@@ -233,29 +251,32 @@ public final class WhatIfToggles {
     }
 
     private static List<ToggleOption> modifierOptions(
-            Tile tile, Player requester, CombatScope scope, Collection<CombatModifierModel> universe, int cap) {
-        Set<String> declaredCardNames = CombatSimStateMapper.declaredActionCardNames(requester, tile);
+            Tile tile, SwitchSource side, CombatScope scope, Collection<CombatModifierModel> universe, int cap) {
+        Set<String> declaredCardNames = CombatSimStateMapper.declaredActionCardNames(side.player(), tile);
         List<ToggleOption> options = new ArrayList<>();
         for (CombatModifierModel modifier : universe) {
             if (!isToggleable(modifier, scope)) {
                 continue;
             }
-            options.addAll(optionsForModifier(modifier, requester, declaredCardNames));
+            options.addAll(optionsForModifier(modifier, side, declaredCardNames));
         }
         options.sort(Comparator.comparing(ToggleOption::label).thenComparing(ToggleOption::token));
         return options.size() <= cap ? options : new ArrayList<>(options.subList(0, cap));
     }
 
     private static boolean isToggleable(CombatModifierModel modifier, CombatScope scope) {
-        String persistence = modifier.getPersistenceType();
-        boolean tempPersistence = Constants.MOD_TEMP_ONE_ROUND.equals(persistence)
-                || Constants.MOD_TEMP_ONE_COMBAT.equals(persistence)
-                || Constants.MOD_TEMP_ONE_TACTICAL_ACTION.equals(persistence);
-        return tempPersistence
+        return isTemporary(modifier)
                 && modifier.getForCombatAbility() == CombatRollType.combatround
                 && "DIE_MOD".equals(modifier.getType())
                 && !Boolean.TRUE.equals(modifier.getApplyToOpponent())
                 && scopeAdmitted(modifier.getScope(), scope);
+    }
+
+    private static boolean isTemporary(CombatModifierModel modifier) {
+        String persistence = modifier.getPersistenceType();
+        return Constants.MOD_TEMP_ONE_ROUND.equals(persistence)
+                || Constants.MOD_TEMP_ONE_COMBAT.equals(persistence)
+                || Constants.MOD_TEMP_ONE_TACTICAL_ACTION.equals(persistence);
     }
 
     private static boolean scopeAdmitted(String modifierScope, CombatScope scope) {
@@ -271,33 +292,33 @@ public final class WhatIfToggles {
     }
 
     private static List<ToggleOption> optionsForModifier(
-            CombatModifierModel modifier, Player requester, Set<String> declaredCardNames) {
+            CombatModifierModel modifier, SwitchSource side, Set<String> declaredCardNames) {
         List<ToggleOption> options = new ArrayList<>();
         Set<String> offeredCardNames = new HashSet<>();
         for (CombatModifierRelatedModel related : modifier.getRelated()) {
             String alias = related.getAlias();
             switch (related.getType()) {
                 case Constants.AC -> {
-                    if (!requester.getPlayableActionCards().contains(alias)) break;
+                    if (!side.actionCards().contains(alias)) break;
                     ActionCardModel card = Mapper.getActionCard(alias);
                     if (card == null || declaredCardNames.contains(card.getName())) break;
                     if (!offeredCardNames.add(card.getName())) break;
                     options.add(option("a." + alias, card.getName(), related.getType(), alias, modifier));
                 }
                 case Constants.TECH -> {
-                    if (!requester.hasTechReady(alias)) break;
+                    if (!side.techReady(alias)) break;
                     TechnologyModel tech = Mapper.getTech(alias);
                     if (tech == null) break;
                     options.add(option("t." + alias, tech.getName(), related.getType(), alias, modifier));
                 }
                 case Constants.LEADER -> {
-                    if (!requester.hasLeaderUnlocked(alias) || !requester.hasUnexhaustedLeader(alias)) break;
+                    if (!side.leaderReady(alias)) break;
                     LeaderModel leader = Mapper.getLeader(alias);
                     if (leader == null) break;
                     options.add(option("l." + alias, leader.getName(), related.getType(), alias, modifier));
                 }
                 case Constants.PROMISSORY_NOTES -> {
-                    if (!requester.hasPlayablePromissoryInHand(alias)) break;
+                    if (!side.holdsPromissory(alias)) break;
                     PromissoryNoteModel note = Mapper.getPromissoryNote(alias);
                     if (note == null) break;
                     options.add(option("p." + alias, note.getName(), related.getType(), alias, modifier));
@@ -371,13 +392,13 @@ public final class WhatIfToggles {
         return new BespokeToggleProvider(
                 GRAVITON_TOKEN,
                 WhatIfToggles::gravitonName,
-                (game, tile, requester, scope) -> !scope.isGround()
+                (game, tile, side, scope) -> !scope.isGround()
                         && scope.openersIncluded()
-                        && requester.hasTechReady(GRAVITON_TECH_ALIAS)
-                        && game.getStoredValue(requester.getFaction() + "graviton")
+                        && side.techReady(GRAVITON_TECH_ALIAS)
+                        && game.getStoredValue(side.player().getFaction() + "graviton")
                                 .isEmpty()
-                        && !requester.ownsUnit("tf-justicerrail"),
-                (game, tile, requester, scope) -> new ToggleOption(
+                        && !side.player().ownsUnit("tf-justicerrail"),
+                (game, tile, side, scope) -> new ToggleOption(
                         GRAVITON_TOKEN,
                         clamp(gravitonName()),
                         "Your Space Cannon hits must be assigned to non-fighter ships first (Technology)",
@@ -388,10 +409,9 @@ public final class WhatIfToggles {
         return new BespokeToggleProvider(
                 "e.dh",
                 () -> DIRECT_HIT_NAME,
-                (game, tile, requester, scope) ->
-                        !scope.isGround() && heldCombatCardCount(requester, DIRECT_HIT_NAME) > 0,
-                (game, tile, requester, scope) -> {
-                    int count = heldCombatCardCount(requester, DIRECT_HIT_NAME);
+                (game, tile, side, scope) -> !scope.isGround() && heldCombatCardCount(side, DIRECT_HIT_NAME) > 0,
+                (game, tile, side, scope) -> {
+                    int count = heldCombatCardCount(side, DIRECT_HIT_NAME);
                     return new ToggleOption(
                             "e.dh",
                             clamp(DIRECT_HIT_NAME + " ×" + count),
@@ -404,10 +424,9 @@ public final class WhatIfToggles {
         return new BespokeToggleProvider(
                 "e.sh",
                 () -> SHIELDS_HOLDING_NAME,
-                (game, tile, requester, scope) ->
-                        !scope.isGround() && heldCombatCardCount(requester, SHIELDS_HOLDING_NAME) > 0,
-                (game, tile, requester, scope) -> {
-                    int count = heldCombatCardCount(requester, SHIELDS_HOLDING_NAME);
+                (game, tile, side, scope) -> !scope.isGround() && heldCombatCardCount(side, SHIELDS_HOLDING_NAME) > 0,
+                (game, tile, side, scope) -> {
+                    int count = heldCombatCardCount(side, SHIELDS_HOLDING_NAME);
                     return new ToggleOption(
                             "e.sh",
                             clamp(SHIELDS_HOLDING_NAME + " ×" + count),
@@ -421,8 +440,8 @@ public final class WhatIfToggles {
         return new BespokeToggleProvider(
                 token,
                 () -> cardName,
-                (game, tile, requester, scope) -> !scope.isGround() && heldCombatCardCount(requester, cardName) > 0,
-                (game, tile, requester, scope) ->
+                (game, tile, side, scope) -> !scope.isGround() && heldCombatCardCount(side, cardName) > 0,
+                (game, tile, side, scope) ->
                         new ToggleOption(token, clamp(cardName), clamp(description), new Contribution.Effect(effect)));
     }
 
@@ -430,8 +449,8 @@ public final class WhatIfToggles {
         return new BespokeToggleProvider(
                 "e.er",
                 () -> EMERGENCY_REPAIRS_NAME,
-                (game, tile, requester, scope) -> heldCombatCardCount(requester, EMERGENCY_REPAIRS_NAME) > 0,
-                (game, tile, requester, scope) -> new ToggleOption(
+                (game, tile, side, scope) -> heldCombatCardCount(side, EMERGENCY_REPAIRS_NAME) > 0,
+                (game, tile, side, scope) -> new ToggleOption(
                         "e.er",
                         clamp(EMERGENCY_REPAIRS_NAME),
                         scope.isGround()
@@ -444,9 +463,8 @@ public final class WhatIfToggles {
         return new BespokeToggleProvider(
                 "e.wf",
                 () -> promissoryName(WAR_FUNDING_PN, "War Funding"),
-                (game, tile, requester, scope) ->
-                        !scope.isGround() && requester.hasPlayablePromissoryInHand(WAR_FUNDING_PN),
-                (game, tile, requester, scope) -> new ToggleOption(
+                (game, tile, side, scope) -> !scope.isGround() && side.holdsPromissory(WAR_FUNDING_PN),
+                (game, tile, side, scope) -> new ToggleOption(
                         "e.wf",
                         clamp(promissoryName(WAR_FUNDING_PN, "War Funding")),
                         "Round 1: rerolls all their dice if they beat the odds, plus your misses (Promissory Note)",
@@ -457,22 +475,25 @@ public final class WhatIfToggles {
         return new BespokeToggleProvider(
                 "e.mr",
                 () -> "Munitions Reserves",
-                (game, tile, requester, scope) ->
-                        !scope.isGround() && requester.hasAbility("munitions") && requester.getTg() >= 2,
-                (game, tile, requester, scope) -> new ToggleOption(
+                (game, tile, side, scope) -> !scope.isGround()
+                        && side.player().hasAbility("munitions")
+                        && side.player().getTg() >= 2,
+                (game, tile, side, scope) -> new ToggleOption(
                         "e.mr",
                         "Munitions Reserves",
                         "Spends 2 trade goods per round to reroll your missed dice, starting round 1 (Faction Ability)",
-                        new Contribution.Effect(new SimEffect.SelfReroll(requester.getTg() / 2))));
+                        new Contribution.Effect(
+                                new SimEffect.SelfReroll(side.player().getTg() / 2))));
     }
 
     private static BespokeToggleProvider impulseCoreProvider() {
         return new BespokeToggleProvider(
                 "e.ic",
                 () -> techName("ic", "Impulse Core"),
-                (game, tile, requester, scope) ->
-                        !scope.isGround() && scope.openersIncluded() && requester.hasTech("ic"),
-                (game, tile, requester, scope) -> new ToggleOption(
+                (game, tile, side, scope) -> !scope.isGround()
+                        && scope.openersIncluded()
+                        && side.player().hasTech("ic"),
+                (game, tile, side, scope) -> new ToggleOption(
                         "e.ic",
                         clamp(techName("ic", "Impulse Core")),
                         "Sacrifices your cheapest Sustain Damage ship at combat start for 1 hit (Technology)",
@@ -483,8 +504,8 @@ public final class WhatIfToggles {
         return new BespokeToggleProvider(
                 "e.dev",
                 () -> "Devotion",
-                (game, tile, requester, scope) -> !scope.isGround() && requester.hasAbility("devotion"),
-                (game, tile, requester, scope) -> new ToggleOption(
+                (game, tile, side, scope) -> !scope.isGround() && side.player().hasAbility("devotion"),
+                (game, tile, side, scope) -> new ToggleOption(
                         "e.dev",
                         "Devotion",
                         "Ends each round by sacrificing your cheapest cruiser or destroyer for 1 hit (Faction Ability)",
@@ -495,9 +516,8 @@ public final class WhatIfToggles {
         return new BespokeToggleProvider(
                 "e.ta",
                 () -> leaderName(TITANS_AGENT_ID, "Titans Agent"),
-                (game, tile, requester, scope) ->
-                        requester.hasLeaderUnlocked(TITANS_AGENT_ID) && requester.hasUnexhaustedLeader(TITANS_AGENT_ID),
-                (game, tile, requester, scope) -> new ToggleOption(
+                (game, tile, side, scope) -> side.leaderReady(TITANS_AGENT_ID),
+                (game, tile, side, scope) -> new ToggleOption(
                         "e.ta",
                         clamp(leaderName(TITANS_AGENT_ID, "Titans Agent")),
                         "Exhausts your agent to cancel 1 hit produced against you (Leader)",
@@ -508,8 +528,8 @@ public final class WhatIfToggles {
         return new BespokeToggleProvider(
                 NO_RISK_TOKEN,
                 () -> "Don't risk Direct Hit",
-                (game, tile, requester, scope) -> !scope.isGround(),
-                (game, tile, requester, scope) -> new ToggleOption(
+                (game, tile, side, scope) -> !scope.isGround(),
+                (game, tile, side, scope) -> new ToggleOption(
                         NO_RISK_TOKEN,
                         "Don't risk Direct Hit",
                         "Ships that Direct Hit could destroy stop sustaining while your opponent might hold a copy",
@@ -520,10 +540,9 @@ public final class WhatIfToggles {
         return new BespokeToggleProvider(
                 "e.ft",
                 () -> FIRE_TEAM_NAME,
-                (game, tile, requester, scope) ->
-                        scope.isGround() && heldCombatCardCount(requester, FIRE_TEAM_NAME) > 0,
-                (game, tile, requester, scope) -> {
-                    int count = heldCombatCardCount(requester, FIRE_TEAM_NAME);
+                (game, tile, side, scope) -> scope.isGround() && heldCombatCardCount(side, FIRE_TEAM_NAME) > 0,
+                (game, tile, side, scope) -> {
+                    int count = heldCombatCardCount(side, FIRE_TEAM_NAME);
                     return new ToggleOption(
                             "e.ft",
                             clamp(FIRE_TEAM_NAME + " ×" + count),
@@ -537,11 +556,11 @@ public final class WhatIfToggles {
         return new BespokeToggleProvider(
                 token,
                 () -> cardName,
-                (game, tile, requester, scope) -> scope.isGround()
+                (game, tile, side, scope) -> scope.isGround()
                         && scope.openersIncluded()
                         && scope.requesterAttacks()
-                        && heldCombatCardCount(requester, cardName) > 0,
-                (game, tile, requester, scope) -> new ToggleOption(
+                        && heldCombatCardCount(side, cardName) > 0,
+                (game, tile, side, scope) -> new ToggleOption(
                         token, clamp(cardName), clamp(description), new Contribution.InvasionFlag(flag)));
     }
 
@@ -549,24 +568,62 @@ public final class WhatIfToggles {
         return new BespokeToggleProvider(
                 "e.mjets",
                 () -> MANEUVERING_JETS_NAME,
-                (game, tile, requester, scope) -> scope.isGround()
+                (game, tile, side, scope) -> scope.isGround()
                         && scope.openersIncluded()
                         && scope.requesterAttacks()
-                        && heldCombatCardCount(requester, MANEUVERING_JETS_NAME) > 0,
-                (game, tile, requester, scope) -> new ToggleOption(
+                        && heldCombatCardCount(side, MANEUVERING_JETS_NAME) > 0,
+                (game, tile, side, scope) -> new ToggleOption(
                         "e.mjets",
                         clamp(MANEUVERING_JETS_NAME),
                         "Cancels 1 Space Cannon Defense hit against your landing force (Action Card)",
                         new Contribution.Effect(new SimEffect.VolleyHitCancel(1, SimPhase.SPACE_CANNON_DEFENSE))));
     }
 
+    private static BespokeToggleProvider bunkerProvider() {
+        return new BespokeToggleProvider(
+                "e.bunker",
+                WhatIfToggles::bunkerName,
+                (game, tile, side, scope) -> scope.isGround()
+                        && scope.openersIncluded()
+                        && !scope.requesterAttacks()
+                        && heldCombatCardCount(side, bunkerName()) > 0
+                        && bunkerModifier() != null,
+                (game, tile, side, scope) -> new ToggleOption(
+                        "e.bunker",
+                        clamp(bunkerName()),
+                        "-4 to each Bombardment roll against your planet (Action Card)",
+                        new Contribution.Mod(bunkerModifier())));
+    }
+
+    private static NamedCombatModifierModel bunkerModifier() {
+        for (CombatModifierModel modifier : Mapper.getCombatModifiers().values()) {
+            if (!isTemporary(modifier)
+                    || !"DIE_MOD".equals(modifier.getType())
+                    || !Boolean.TRUE.equals(modifier.getApplyToOpponent())
+                    || modifier.getForCombatAbility() != CombatRollType.bombardment) {
+                continue;
+            }
+            for (CombatModifierRelatedModel related : modifier.getRelated()) {
+                if (Constants.AC.equals(related.getType()) && BUNKER_ALIAS.equals(related.getAlias())) {
+                    return new NamedCombatModifierModel(modifier, Mapper.getRelatedName(BUNKER_ALIAS, Constants.AC));
+                }
+            }
+        }
+        return null;
+    }
+
+    private static String bunkerName() {
+        ActionCardModel card = Mapper.isValidActionCard(BUNKER_ALIAS) ? Mapper.getActionCard(BUNKER_ALIAS) : null;
+        return card == null ? "Bunker" : card.getName();
+    }
+
     private static BespokeToggleProvider proximaProvider() {
         return new BespokeToggleProvider(
                 "e.proxima",
                 WhatIfToggles::proximaName,
-                (game, tile, requester, scope) -> proximaCancelBudget(requester, scope) > 0,
-                (game, tile, requester, scope) -> {
-                    int budget = proximaCancelBudget(requester, scope);
+                (game, tile, side, scope) -> proximaCancelBudget(side.player(), scope) > 0,
+                (game, tile, side, scope) -> {
+                    int budget = proximaCancelBudget(side.player(), scope);
                     String cancels =
                             budget == 1 ? "Cancels 1 Bombardment hit" : "Cancels " + budget + " Bombardment hits";
                     return new ToggleOption(
@@ -590,9 +647,9 @@ public final class WhatIfToggles {
         return 0;
     }
 
-    private static int heldCombatCardCount(Player requester, String cardName) {
+    private static int heldCombatCardCount(SwitchSource side, String cardName) {
         int count = 0;
-        for (String alias : requester.getPlayableActionCards()) {
+        for (String alias : side.actionCards()) {
             if (!Mapper.isValidActionCard(alias)) continue;
             ActionCardModel card = Mapper.getActionCard(alias);
             if (card != null && cardName.equals(card.getName())) {

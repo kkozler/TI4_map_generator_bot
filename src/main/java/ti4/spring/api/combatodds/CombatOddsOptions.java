@@ -1,0 +1,12 @@
+package ti4.spring.api.combatodds;
+
+import java.util.List;
+
+public record CombatOddsOptions(PerSide<SideOptions> sides) {
+
+    public record SideOptions(List<Tech> techs, List<Switch> switches) {}
+
+    public record Tech(String id, String name, boolean researched, boolean unitUpgrade) {}
+
+    public record Switch(String token, String label, String description) {}
+}

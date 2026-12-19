@@ -3058,28 +3058,8 @@ public class Player extends PlayerProperties implements StoredValueHelper {
         }
 
         // Update Owned Units when Researching a Unit Upgrade
-        TechnologyModel techModel = Mapper.getTech(techID);
         if (techID == null) return;
-
-        if (techModel.isUnitUpgrade()) {
-            UnitModel unitModel = Mapper.getUnitModelByTechUpgrade(techID);
-            if (unitModel != null && !FrankenUnitService.researchMatchingUnitUpgrades(this, techID)) {
-                // Remove all non-faction-upgrade matching units
-                String asyncId = unitModel.getAsyncId();
-                List<UnitModel> unitsToRemove = getUnitsByAsyncID(asyncId).stream()
-                        .filter(unit -> unit.getFaction().isEmpty()
-                                || unit.getUpgradesFromUnitId().isEmpty())
-                        .toList();
-                for (UnitModel u : unitsToRemove) {
-                    removeOwnedUnitByID(u.getId());
-                }
-
-                addOwnedUnitByID(unitModel.getId());
-            }
-        }
-        if (techModel.isUnitUpgrade()) {
-            applyBreakthroughUnitUpgrades();
-        }
+        ownUnitUpgradeOf(techID);
         if (hasUnlockedBreakthrough("arcanumbt") || hasUnlockedBreakthrough("arcanumbtback")) {
             ArcanumBreakthroughHandler.handlePowerWordWishTechGain(this, techID);
         }
@@ -3087,6 +3067,23 @@ public class Player extends PlayerProperties implements StoredValueHelper {
                 && !KryxosUnitHandler.isKryxosEvolutionResultTech(techID)) {
             KryxosUnitHandler.offerEvolutionButtons(this, game, techID);
         }
+    }
+
+    public void ownUnitUpgradeOf(String techID) {
+        TechnologyModel techModel = Mapper.getTech(techID);
+        if (techModel == null || !techModel.isUnitUpgrade()) return;
+        UnitModel unitModel = Mapper.getUnitModelByTechUpgrade(techID);
+        if (unitModel != null && !FrankenUnitService.researchMatchingUnitUpgrades(this, techID)) {
+            List<UnitModel> unitsToRemove = getUnitsByAsyncID(unitModel.getAsyncId()).stream()
+                    .filter(unit -> unit.getFaction().isEmpty()
+                            || unit.getUpgradesFromUnitId().isEmpty())
+                    .toList();
+            for (UnitModel u : unitsToRemove) {
+                removeOwnedUnitByID(u.getId());
+            }
+            addOwnedUnitByID(unitModel.getId());
+        }
+        applyBreakthroughUnitUpgrades();
     }
 
     // Provided because people make mistakes, also nekro exists, also weird homebrew exists
