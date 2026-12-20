@@ -4,6 +4,7 @@ import java.util.Map;
 import ti4.game.Game;
 import ti4.game.Player;
 import ti4.helpers.ButtonHelper;
+import ti4.helpers.CombatModHelper;
 import ti4.helpers.FoWHelper;
 import ti4.helpers.Units.UnitType;
 import ti4.model.UnitModel;
@@ -16,7 +17,11 @@ public enum SimEffectCondition {
     ARTICLES_OF_WAR_NOT_IN_PLAY,
     MECH_IN_FORCE,
     GRAVITON_UNUSED,
-    NO_JUSTICAR_RAIL;
+    NO_JUSTICAR_RAIL,
+    CONTROLS_THE_PLANET,
+    CONTROLS_A_PLANET_IN_SYSTEM,
+    MECATOL_HOME_OR_LEGENDARY_SYSTEM,
+    IN_THE_FRACTURE;
 
     boolean holds(SimEffectContext context) {
         Player player = context.player();
@@ -42,6 +47,18 @@ public enum SimEffectCondition {
             case GRAVITON_UNUSED ->
                 context.game().getStoredValue(player.getFaction() + "graviton").isEmpty();
             case NO_JUSTICAR_RAIL -> !player.ownsUnit("tf-justicerrail");
+            case CONTROLS_THE_PLANET ->
+                context.planet() != null
+                        && player.getPlanets().contains(context.planet().getName());
+            case CONTROLS_A_PLANET_IN_SYSTEM ->
+                context.tile() != null
+                        && context.tile().getPlanetUnitHolders().stream()
+                                .anyMatch(planet -> player.getPlanets().contains(planet.getName()));
+            case MECATOL_HOME_OR_LEGENDARY_SYSTEM ->
+                context.tile() != null
+                        && CombatModHelper.isMecatolHomeOrLegendarySystem(
+                                context.game(), player, context.tile().getTileModel());
+            case IN_THE_FRACTURE -> context.tile() != null && context.tile().isFracture();
         };
     }
 

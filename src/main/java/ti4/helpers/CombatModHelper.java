@@ -410,6 +410,22 @@ public class CombatModHelper {
                 : unitsByQuantity.values().stream().mapToInt(Integer::intValue).sum();
     }
 
+    public static boolean isMecatolHomeOrLegendarySystem(Game game, Player player, TileModel onTile) {
+        if (onTile == null) return false;
+        String onTileId = onTile.getId();
+        Tile homeSystemTile = player.getHomeSystemTile();
+        if (homeSystemTile != null && onTileId.equals(homeSystemTile.getTileID())) return true;
+        if (onTile.getPlanets() != null
+                && onTile.getPlanets().stream()
+                        .anyMatch(planetId -> StringUtils.isNotBlank(
+                                Mapper.getPlanet(planetId).getLegendaryAbilityName()))) {
+            return true;
+        }
+        if (onTile.getPlanets() != null && onTile.getPlanets().contains(Constants.MR)) return true;
+        Tile tile = game.getTile(onTileId);
+        return tile != null && ButtonHelper.isTileLegendary(tile);
+    }
+
     private static Boolean checkModPassesCondition(
             CombatModifierModel modifier,
             TileModel onTile,
@@ -481,27 +497,8 @@ public class CombatModHelper {
                     }
                 }
             }
-            case Constants.MOD_PLANET_MR_LEGEND_HOME -> {
-                if (onTile == null) break;
-                Tile homeSystemTile = player.getHomeSystemTile();
-                if (homeSystemTile != null && onTileId.equals(homeSystemTile.getTileID())) {
-                    meetsCondition = true;
-                }
-                if (onTile.getPlanets() != null
-                        && onTile.getPlanets().stream()
-                                .anyMatch(planetId -> StringUtils.isNotBlank(
-                                        Mapper.getPlanet(planetId).getLegendaryAbilityName()))) {
-                    meetsCondition = true;
-                }
-                if (onTile.getPlanets() != null && onTile.getPlanets().contains(Constants.MR)) {
-                    meetsCondition = true;
-                }
-                if (game.getTile(onTileId) != null) {
-                    if (ButtonHelper.isTileLegendary(game.getTile(onTileId))) {
-                        meetsCondition = true;
-                    }
-                }
-            }
+            case Constants.MOD_PLANET_MR_LEGEND_HOME ->
+                meetsCondition = isMecatolHomeOrLegendarySystem(game, player, onTile);
             case Constants.MOD_HAS_FRAGILE ->
                 meetsCondition = player.hasAbility("fragile") && !ButtonHelper.isLawInPlay(game, "articles_war");
             case Constants.MOD_OPPONENT_NO_CC_FLEET ->

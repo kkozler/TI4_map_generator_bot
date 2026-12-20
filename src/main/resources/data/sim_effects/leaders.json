@@ -1,0 +1,144 @@
+[
+    {
+        "alias": "sol_commander_infantry",
+        "mode": "AUTO",
+        "combat": "GROUND",
+        "grantedBy": [{ "type": "LEADER_UNLOCKED", "alias": "solcommander" }],
+        "conditions": ["CONTROLS_THE_PLANET"],
+        "effect": { "type": "CHANGE_UNITS", "units": { "gf": 1 } }
+    },
+    {
+        "alias": "argent_commander_unlocked",
+        "mode": "SWITCH",
+        "combat": "ANY",
+        "openersOnly": true,
+        "grantedBy": [{ "type": "LEADER_LOCKED", "alias": "argentcommander" }],
+        "effect": { "type": "UNLOCK_LEADER" },
+        "toggle": {
+            "token": "e.commander",
+            "fallbackName": "Argent Commander",
+            "description": "If unlocked: 1 of your units rolls 1 extra die on each unit ability roll"
+        }
+    },
+    {
+        "alias": "jolnar_commander_unlocked",
+        "mode": "SWITCH",
+        "combat": "ANY",
+        "openersOnly": true,
+        "grantedBy": [{ "type": "LEADER_LOCKED", "alias": "jolnarcommander" }],
+        "effect": { "type": "UNLOCK_LEADER" },
+        "toggle": {
+            "token": "e.commander",
+            "fallbackName": "Jol-Nar Commander",
+            "description": "If unlocked: reroll your missed space cannon, barrage and bombardment dice"
+        }
+    },
+    {
+        "alias": "l1z1x_commander_unlocked",
+        "mode": "SWITCH",
+        "combat": "GROUND",
+        "openersOnly": true,
+        "role": "ATTACKER",
+        "grantedBy": [{ "type": "LEADER_LOCKED", "alias": "l1z1xcommander" }],
+        "effect": { "type": "UNLOCK_LEADER" },
+        "toggle": {
+            "token": "e.commander",
+            "fallbackName": "L1Z1X Commander",
+            "description": "If unlocked: Planetary Shield does not stop your Bombardment"
+        }
+    },
+    {
+        "alias": "winnu_commander_unlocked",
+        "mode": "SWITCH",
+        "combat": "ANY",
+        "grantedBy": [{ "type": "LEADER_LOCKED", "alias": "winnucommander" }],
+        "conditions": ["MECATOL_HOME_OR_LEGENDARY_SYSTEM"],
+        "effect": { "type": "UNLOCK_LEADER" },
+        "toggle": {
+            "token": "e.commander",
+            "fallbackName": "Winnu Commander",
+            "description": "If unlocked: +2 to your combat rolls in this system"
+        }
+    },
+    {
+        "alias": "obsidian_commander_unlocked",
+        "mode": "SWITCH",
+        "combat": "ANY",
+        "grantedBy": [{ "type": "LEADER_LOCKED", "alias": "obsidiancommander" }],
+        "conditions": ["IN_THE_FRACTURE"],
+        "effect": { "type": "UNLOCK_LEADER" },
+        "toggle": {
+            "token": "e.commander",
+            "fallbackName": "Obsidian Commander",
+            "description": "If unlocked: +1 to your combat rolls in The Fracture"
+        }
+    },
+    {
+        "alias": "sol_commander_unlocked",
+        "mode": "SWITCH",
+        "combat": "GROUND",
+        "grantedBy": [{ "type": "LEADER_LOCKED", "alias": "solcommander" }],
+        "conditions": ["CONTROLS_THE_PLANET"],
+        "effect": { "type": "UNLOCK_LEADER" },
+        "toggle": {
+            "token": "e.commander",
+            "fallbackName": "Sol Commander",
+            "description": "If unlocked: place 1 infantry on your planet at the start of the ground combat"
+        }
+    },
+    {
+        "alias": "titans_hero_played",
+        "mode": "SWITCH",
+        "combat": "SPACE",
+        "openersOnly": true,
+        "grantedBy": [{ "type": "LEADER_READY", "alias": "titanshero" }],
+        "effect": { "type": "ATTACH", "planet": "elysium", "attachment": "titanshero" },
+        "toggle": {
+            "token": "e.hero",
+            "fallbackName": "Titans Hero",
+            "description": "If played: Elysium gains Space Cannon 5 (x3)"
+        }
+    },
+    {
+        "alias": "kuuasi_hero",
+        "mode": "SWITCH",
+        "combat": "SPACE",
+        "grantedBy": [{ "type": "LEADER_READY", "alias": "keleresherokuuasi" }],
+        "conditions": ["CONTROLS_A_PLANET_IN_SYSTEM"],
+        "effect": { "type": "CHANGE_UNITS", "units": { "fs": 1, "ca": 2 } },
+        "toggle": {
+            "token": "e.hero",
+            "fallbackName": "Keleres Hero",
+            "description": "Adds your flagship and 2 cruisers; here they also face space cannon and barrage"
+        }
+    },
+    {
+        "alias": "crimson_hero",
+        "mode": "SWITCH",
+        "combat": "SPACE",
+        "grantedBy": [
+            { "type": "LEADER_READY", "alias": "crimsonhero" },
+            { "type": "LEADER_READY", "alias": "redcreusshero" }
+        ],
+        "effect": { "type": "CHANGE_UNITS", "unitsFrom": "HERO_CARD_SHIPS" },
+        "toggle": {
+            "token": "e.hero",
+            "fallbackName": "Crimson Hero",
+            "description": "Places the {amount} ships stored on your hero into the combat",
+            "descriptionForOne": "Places the ship stored on your hero into the combat"
+        }
+    },
+    {
+        "alias": "l1z1x_agent",
+        "mode": "SWITCH",
+        "combat": "GROUND",
+        "role": "ATTACKER",
+        "grantedBy": [{ "type": "LEADER_READY", "alias": "l1z1xagent" }],
+        "effect": { "type": "CHANGE_UNITS", "units": { "gf": -1, "mf": 1 } },
+        "toggle": {
+            "token": "e.l1agent",
+            "fallbackName": "L1Z1X Agent",
+            "description": "Replaces 1 of your infantry with 1 mech"
+        }
+    }
+]

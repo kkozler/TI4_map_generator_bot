@@ -1,6 +1,9 @@
 package ti4.service.combat.sim;
 
 import java.util.List;
+import ti4.game.Planet;
+import ti4.model.AttachmentModel;
+import ti4.model.Mapper;
 
 public enum SimEffectType {
     DIRECT_HIT(Shape.SIM_EFFECT),
@@ -26,12 +29,17 @@ public enum SimEffectType {
     AVOID_DIRECT_HIT(Shape.SWITCH_ONLY),
     BLITZ(Shape.SWITCH_ONLY),
     DISABLE(Shape.SWITCH_ONLY),
-    COMBAT_MODIFIER(Shape.SWITCH_ONLY);
+    COMBAT_MODIFIER(Shape.SWITCH_ONLY),
+    UNLOCK_LEADER(Shape.BOARD_CHANGE),
+    ATTACH(Shape.BOARD_CHANGE),
+    CHANGE_UNITS(Shape.UNIT_CHANGE);
 
     private enum Shape {
         SIM_EFFECT,
         BOARD_FLAG,
-        SWITCH_ONLY
+        SWITCH_ONLY,
+        BOARD_CHANGE,
+        UNIT_CHANGE
     }
 
     private final Shape shape;
@@ -48,12 +56,32 @@ public enum SimEffectType {
         return shape != Shape.BOARD_FLAG;
     }
 
+    public boolean changesBoard() {
+        return shape == Shape.BOARD_CHANGE;
+    }
+
+    public boolean changesUnits() {
+        return shape == Shape.UNIT_CHANGE;
+    }
+
+    boolean appliesIn(SimEffectEntry.Spec spec, SimEffectContext context) {
+        if (this != ATTACH) return true;
+        Planet planet = context.tile() == null ? null : context.tile().getUnitHolderFromPlanet(spec.getPlanet());
+        AttachmentModel attachment = Mapper.getAttachmentInfo(spec.getAttachment());
+        return planet != null
+                && attachment != null
+                && context.player().getPlanets().contains(spec.getPlanet())
+                && !planet.getTokenList().contains(attachment.getImagePath());
+    }
+
     boolean requiredParametersPresent(SimEffectEntry.Spec spec) {
         return switch (this) {
             case START_OF_COMBAT_HITS -> spec.getOrigin() != null;
             case HIT_MULTIPLIER -> spec.getAmount() != null && !spec.getScopes().isEmpty();
             case VOLLEY_HIT_CANCEL -> spec.getPhase() != null;
             case COMBAT_MODIFIER -> spec.getModifier() != null;
+            case ATTACH -> spec.getPlanet() != null && spec.getAttachment() != null;
+            case CHANGE_UNITS -> spec.getUnits().isEmpty() == (spec.getUnitsFrom() != null);
             default -> true;
         };
     }
@@ -83,8 +111,16 @@ public enum SimEffectType {
             case WAR_FUNDING -> new SimEffect.WarFunding();
             case HIT_MULTIPLIER -> new SimEffect.HitMultiplier(amount, hitMultiplierScopeMask(spec.getScopes()));
             case VOLLEY_HIT_CANCEL -> new SimEffect.VolleyHitCancel(amount, spec.getPhase());
-            case AMBUSH, REROLL_VOLLEY_MISSES, GRAVITON, AVOID_DIRECT_HIT, BLITZ, DISABLE, COMBAT_MODIFIER ->
-                throw new IllegalStateException(this + " does not build a simulator effect");
+            case AMBUSH,
+                    REROLL_VOLLEY_MISSES,
+                    GRAVITON,
+                    AVOID_DIRECT_HIT,
+                    BLITZ,
+                    DISABLE,
+                    COMBAT_MODIFIER,
+                    UNLOCK_LEADER,
+                    ATTACH,
+                    CHANGE_UNITS -> throw new IllegalStateException(this + " does not build a simulator effect");
         };
     }
 

@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.ToIntFunction;
 import ti4.ResourceHelper;
@@ -45,6 +46,25 @@ public final class SimEffectCatalog {
         return effects;
     }
 
+    public static List<Match> autoUnitChanges(SimEffectContext context) {
+        List<Match> matches = new ArrayList<>();
+        for (SimEffectEntry entry : entries()) {
+            if (entry.getMode() != SimEffectEntry.Mode.AUTO
+                    || !entry.getEffect().getType().changesUnits()) {
+                continue;
+            }
+            autoMatch(entry, context).ifPresent(matches::add);
+        }
+        return matches;
+    }
+
+    public static SimUnitChange unitChange(SimEffectEntry.Spec spec, SimEffectContext context) {
+        Map<String, Integer> delta = spec.getUnitsFrom() == null
+                ? spec.getUnits()
+                : spec.getUnitsFrom().resolve(context);
+        return new SimUnitChange(delta);
+    }
+
     public static boolean autoGrants(SimEffectType type, SimEffectContext context) {
         return entries().stream()
                 .filter(entry -> entry.getMode() == SimEffectEntry.Mode.AUTO
@@ -69,6 +89,7 @@ public final class SimEffectCatalog {
         for (SimEffectCondition condition : entry.getConditions()) {
             if (!condition.holds(context)) return Optional.empty();
         }
+        if (!entry.getEffect().getType().appliesIn(entry.getEffect(), context)) return Optional.empty();
         int amount = amountOf(entry.getEffect(), context, copies);
         if (amount < 1) return Optional.empty();
         return Optional.of(new Match(entry, grant, copies, amount));
@@ -81,6 +102,7 @@ public final class SimEffectCatalog {
             case ABILITY -> player.hasAbility(alias);
             case UNIT -> player.hasUnit(alias);
             case LEADER_UNLOCKED -> game != null && game.playerHasLeaderUnlockedOrAlliance(player, alias);
+            case LEADER_LOCKED -> player.hasLeader(alias) && !player.hasLeaderUnlocked(alias);
             case TECH_READY, LEADER_READY, ACTION_CARD, PROMISSORY -> false;
         };
         return held ? 1 : 0;
@@ -101,6 +123,11 @@ public final class SimEffectCatalog {
     private static int amountOf(SimEffectEntry.Spec spec, SimEffectContext context, int copies) {
         if (spec.getAmountFrom() != null) {
             return spec.getAmountFrom().resolve(context, copies);
+        }
+        if (spec.getUnitsFrom() != null) {
+            return spec.getUnitsFrom().resolve(context).values().stream()
+                    .mapToInt(Integer::intValue)
+                    .sum();
         }
         return spec.getAmount() == null ? 1 : spec.getAmount();
     }

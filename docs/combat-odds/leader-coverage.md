@@ -19,7 +19,8 @@ Bot engine status:
 
 - `auto`: the engine applies it when the leader state on the board allows. CombatModHelper reads
   leader modifiers only for unlocked, unexhausted leaders (`CombatModHelper.java:281-300`).
-- `switch`: offered as a what-if switch.
+- `switch`: offered as a what-if switch. Switches come from `data/sim_effects` entries; leader
+  switches live in `data/sim_effects/leaders.json`.
 - `data-unreachable`: a modifier or code exists, but nothing in the odds path can satisfy its
   condition.
 - `none`: not modelled.
@@ -33,10 +34,11 @@ Fit:
   already express.
 
 Switch availability follows `SwitchSource.catalog`: an agent is offered to either side when any
-seated player has it; other leaders only to their own faction. The catalogue turns leaders into
-switches only through temporary `DIE_MOD` combat-round modifiers (`WhatIfToggles.isToggleable`),
-and no official leader has one, so the Titans agent's switch is the only official
-leader switch.
+seated player has it; other leaders only to their own faction. Commander switches ("what if it were
+unlocked") appear only while the commander is locked and only where its effect can apply, and share
+the token `e.commander`; hero switches share `e.hero`. A switch that changes the board (unlocking a
+leader, attaching a card) runs on a second copy of the scenario that only the what-if run sees; a
+switch that places units changes that side's unit inputs.
 
 ## Agents
 
@@ -50,7 +52,7 @@ leader switch.
 | Dame Briar (Last Bastion, `bastionagent`) | When a unit dies, galvanize another of that player's units in the system | Modelled, "Last Bastion agent" (highest-worth unit) | `none` | `bespoke`: on-death galvanize; galvanized units must gain their extra die mid-combat |
 | Vos Hollow (Obsidian, `obsidianagent`) | When a player's ship dies in combat, that player's opponent destroys 1 of their ships of the same type | Modelled, "Obsidian Agent", but triggered by an enemy ship's death (see disagreements) | `none`; the bot's module only posts a reminder (`ObsidianAgent.java`) | `bespoke`: on-death forced destroy, once |
 | Myru Vos (Firmament, `firmamentagent`) | SPACE CANNON cannot be used against the moved ships | Modelled, "Firmament Agent" (strips enemy space cannon) | `none` | `bespoke` (small): drop the opponent's space cannon offense volley, as the Disable flag does for the invasion |
-| I48S (L1Z1X, `l1z1xagent`) | After a system is activated, 1 infantry there becomes a mech | Not modelled | `none` | `state`: swap 1 infantry for a mech on the copy; also expressible through unit inputs |
+| I48S (L1Z1X, `l1z1xagent`) | After a system is activated, 1 infantry there becomes a mech | Not modelled | `switch` `e.l1agent` for the attacker in a ground combat: 1 infantry becomes 1 mech when the side has both an infantry and room for a mech (`l1z1x_agent`) | Done |
 | Emissary Taivra (Creuss, `ghostagent`) | The active system becomes adjacent to every wormhole system, so PDS there can fire space cannon offense | Not modelled | `none` | `out of scope`: an adjacency override for the PDS collection; adjacent PDS come from the board |
 | Ssruu (Yssaril, `yssarilagent`) | Has the text of every other seated player's agent | Not modelled | `none`; the catalogue already offers other seated players' agents, but not a second copy | `out of scope`: a second use of the copied agent |
 
@@ -58,12 +60,12 @@ leader switch.
 
 | Leader | Combat effect | ti4calc | Bot engine | Fit |
 | --- | --- | --- | --- | --- |
-| Trrakan Aun Zulok (Argent, `argentcommander`) | 1 unit rolls 1 extra die on each unit-ability roll (space cannon, AFB, bombardment) | Modelled, "Argent Flight Commander" | `auto` when unlocked: four ALWAYS extrarolls `_best_` mods (`combat_modifiers.json:548, 702, 720, 738`) | Already `data`; a "what if unlocked" switch is `state` |
-| Agnlan Oln / Ta Zern (Jol-Nar, `jolnarcommander`) | Reroll any unit-ability dice (not combat rolls) | Modelled, "Jol-Nar commander" (reroll on space cannon, AFB, bombardment) | `auto` when unlocked: volley misses reroll (`data/sim_effects` entry `reroll_volley_misses`) | `state` for a "what if unlocked" switch |
-| 2RAM (L1Z1X, `l1z1xcommander`) | PLANETARY SHIELD does not stop your BOMBARDMENT | Modelled, "L1z1x commander" | `auto` when unlocked (`SimInvasionSelectionHelper.java:46`) | `state` for a "what if unlocked" switch |
-| Rickar Rickani (Winnu, `winnucommander`) | +2 to combat rolls in Mecatol Rex, the home system and legendary-planet systems | Modelled, "Winnu commander" (unconditional once ticked) | `auto` when unlocked and the system qualifies: `plus_2_mr_legendary_home_conditional` (`combat_modifiers.json:1298`) | `state` for a "what if unlocked" switch |
-| Aroz Hollow (Obsidian, `obsidiancommander`) | +1 to combat rolls in The Fracture | Modelled, "Obsidian Commander" (unconditional once ticked) | `auto` when unlocked and in The Fracture: `plus1_fracture_all` (`combat_modifiers.json:949`) | `state` for a "what if unlocked" switch |
-| Claire Gibson (Sol, `solcommander`) | At the start of a ground combat on a planet you control, place 1 infantry there | Not modelled | `none`: a start-of-combat button (`StartCombatService.java:3217`) | `state`: add 1 infantry to the Sol defender's planet on the copy when unlocked; no exhaust, so it can run as `auto` |
+| Trrakan Aun Zulok (Argent, `argentcommander`) | 1 unit rolls 1 extra die on each unit-ability roll (space cannon, AFB, bombardment) | Modelled, "Argent Flight Commander" | `auto` when unlocked: four ALWAYS extrarolls `_best_` mods (`combat_modifiers.json:548, 702, 720, 738`) | Done: switch `e.commander` while locked (`argent_commander_unlocked`) |
+| Agnlan Oln / Ta Zern (Jol-Nar, `jolnarcommander`) | Reroll any unit-ability dice (not combat rolls) | Modelled, "Jol-Nar commander" (reroll on space cannon, AFB, bombardment) | `auto` when unlocked: volley misses reroll (`data/sim_effects` entry `reroll_volley_misses`) | Done: switch `e.commander` while locked (`jolnar_commander_unlocked`) |
+| 2RAM (L1Z1X, `l1z1xcommander`) | PLANETARY SHIELD does not stop your BOMBARDMENT | Modelled, "L1z1x commander" | `auto` when unlocked (`SimInvasionSelectionHelper.java:46`) | Done: switch `e.commander` while locked (`l1z1x_commander_unlocked`) |
+| Rickar Rickani (Winnu, `winnucommander`) | +2 to combat rolls in Mecatol Rex, the home system and legendary-planet systems | Modelled, "Winnu commander" (unconditional once ticked) | `auto` when unlocked and the system qualifies: `plus_2_mr_legendary_home_conditional` (`combat_modifiers.json:1298`) | Done: switch `e.commander` while locked (`winnu_commander_unlocked`) |
+| Aroz Hollow (Obsidian, `obsidiancommander`) | +1 to combat rolls in The Fracture | Modelled, "Obsidian Commander" (unconditional once ticked) | `auto` when unlocked and in The Fracture: `plus1_fracture_all` (`combat_modifiers.json:949`) | Done: switch `e.commander` while locked (`obsidian_commander_unlocked`) |
+| Claire Gibson (Sol, `solcommander`) | At the start of a ground combat on a planet you control, place 1 infantry there | Not modelled | `auto` when unlocked: +1 infantry for Sol on a planet it controls (`sol_commander_infantry`); switch `e.commander` while locked (`sol_commander_unlocked`) | Done |
 | G'hom Sek'kus (Sardakk, `sardakkcommander`) | Commit 1 ground force from each planet in the active and adjacent systems | Not modelled | `none` | `out of scope`: the committed units are a unit input |
 | Sai Seravus (Creuss, `ghostcommander`) | After moving through wormholes, place 1 fighter per capacity ship | Not modelled | `none` | `out of scope`: the fighters are a unit input |
 | Dirzuga Rophal (Arborec, `arboreccommander`) | When another player activates a system with your PRODUCTION units, produce 1 unit there before combat | Not modelled | `none` | `out of scope`: the produced unit is a unit input |
@@ -73,11 +75,11 @@ leader switch.
 
 | Leader | Combat effect | ti4calc | Bot engine | Fit |
 | --- | --- | --- | --- | --- |
-| Ul the Progenitor (Titans, `titanshero`) | Elysium gains SPACE CANNON 5 (x3) | Modelled, "Titans hero" | `auto` once played: the `titanshero` attachment on Elysium becomes a planet space cannon shooter (`CombatRollService.java:3660-3670`) | `state`: attach `titanshero` to Elysium on the copy for "what if I play it" |
+| Ul the Progenitor (Titans, `titanshero`) | Elysium gains SPACE CANNON 5 (x3) | Modelled, "Titans hero" | `auto` once played: the `titanshero` attachment on Elysium becomes a planet space cannon shooter (`CombatRollService.java:3660-3670`); switch `e.hero` before it is played attaches it on the what-if copy (`titans_hero_played`) | Done |
 | Ipswitch, Loose Cannon (Mentak, `mentakhero`) | For each enemy ship destroyed this combat, place 1 ship of that type | Modelled, "Mentak hero" | `none`: a start-of-combat button (`StartCombatService.java:1931`) | `bespoke`: on-death unit injection, shared with the Yin agent |
-| Kuuasi Aun Jalatai (Keleres, `keleresherokuuasi`) | At the start of a space combat round in a system with your planet, place your flagship and up to 2 cruisers/destroyers | Not modelled | `none`: a button (`StartCombatService.java:2974`) | `state`: add the ships to the side on the copy (they would also face space cannon and AFB); `bespoke` for exact round timing |
-| "A Tall Stranger" (Crimson, Codex, `redcreusshero`) | At the start of a space combat, place all ships stored on this card | Not modelled | `none`: a button (`StartCombatService.java:3030`) | `state`: move the player's own ships from the nombox into the space area on the copy (`OtherHeroButtonHandler.java:190`) |
-| Homesick Phantom (Crimson, TE, `crimsonhero`) | Same as "A Tall Stranger" | Not modelled | `none` (same button) | `state`, as above |
+| Kuuasi Aun Jalatai (Keleres, `keleresherokuuasi`) | At the start of a space combat round in a system with your planet, place your flagship and up to 2 cruisers/destroyers | Not modelled | `switch` `e.hero` in a system with a Keleres planet: adds the flagship and 2 cruisers to the side (`kuuasi_hero`). The added ships also face space cannon and AFB, which the hero's round timing avoids | Exact timing is `bespoke` |
+| "A Tall Stranger" (Crimson, Codex, `redcreusshero`) | At the start of a space combat, place all ships stored on this card | Not modelled | `switch` `e.hero`: adds the player's own ships in the nombox to the side (`crimson_hero`, as `OtherHeroButtonHandler.java:190` places them) | Done |
+| Homesick Phantom (Crimson, TE, `crimsonhero`) | Same as "A Tall Stranger" | Not modelled | `switch` `e.hero` (same entry) | Done |
 | Lyra Keen (Last Bastion, `bastionhero`) | When your galvanized unit dies, roll 1 die per enemy unit in the system; destroy each one rolled at or above its combat value | Modelled, "Last Bastion hero" | `none`: a button (`StartCombatService.java:3054`) | `bespoke`: on-death volley |
 | Sh'val, Harbinger (Sardakk, `sardakkhero`) | Skip to Commit Ground Forces (no space combat or bombardment), then return the ships | Not modelled | `none` | `out of scope`: a ground-only scenario with no bombardment expresses it |
 | Dannel of the Tenth (Yin, `yinhero`) | Commit 3 infantry to any non-home planets; no SPACE CANNON against them | Not modelled | `none` | `out of scope`: a ground scenario of 3 infantry with no space cannon defense |
@@ -101,41 +103,35 @@ Genome.
 
 | Status | Count | Leaders |
 | --- | --- | --- |
-| `auto` | 6 | Argent, Jol-Nar, L1Z1X, Winnu and Obsidian commanders; Titans hero |
-| `switch` | 1 | Titans agent |
+| `auto`, with a switch before it applies | 7 | Argent, Jol-Nar, L1Z1X, Winnu, Obsidian and Sol commanders; Titans hero |
+| `switch` | 5 | Titans agent, L1Z1X agent, Keleres hero Kuuasi, both Crimson heroes |
 | `data-unreachable` | 2 | Letnev agent, Sol agent |
-| `none` | 22 | the rest (the Valiant Genome is `none` too, counted apart) |
+| `none` | 17 | the rest (the Valiant Genome is `none` too, counted apart) |
 
 ti4calc models 15 of the 31: 7 agents, 5 commanders, 3 heroes. Eight of those are `none` or
 `data-unreachable` in the bot: the Letnev, Sol, Yin, Bastion, Obsidian and Firmament agents, and
-the Mentak and Bastion heroes.
+the Mentak and Bastion heroes. The bot also models five that ti4calc does not: the Sol commander,
+the L1Z1X agent, the Keleres hero Kuuasi and both Crimson heroes.
 
 ### Highest-value gaps
 
-Ranked by faction play rate, size of the swing and cost of the fit.
+Ranked by faction play rate, size of the swing and cost of the fit. Every `state` fit is done.
 
-1. **"What if my commander were unlocked"** (`state`): unlock the leader on the scenario copy. The
-   real code already covers Winnu (+2), Argent, Jol-Nar, L1Z1X and Obsidian.
-2. **Sol commander** (`state`): +1 infantry for every Sol ground defense; cheap and automatic.
-3. **Sol agent** (`bespoke`, small): a first-round-only extra die. The modifier exists. Ground
+1. **Sol agent** (`bespoke`, small): a first-round-only extra die. The modifier exists. Ground
    combats are small, so one die moves the odds a lot.
-4. **Letnev agent** (`bespoke`, small): the same change as the Sol agent. A seated Letnev offers it
+2. **Letnev agent** (`bespoke`, small): the same change as the Sol agent. A seated Letnev offers it
    to both sides.
-5. **Mentak hero** (`bespoke`): on-death ship cloning. The largest single swing in the list.
-6. **Yin agent** (`bespoke`): on-death 2 fighters or 2 infantry, using the same injection hook as
+3. **Mentak hero** (`bespoke`): on-death ship cloning. The largest single swing in the list.
+4. **Yin agent** (`bespoke`): on-death 2 fighters or 2 infantry, using the same injection hook as
    the Mentak hero.
-7. **Keleres hero Kuuasi** (`state`): add the flagship and 2 ships to the copy.
-8. **Crimson hero, both versions** (`state`): move the stored ships from the nombox to the space
-   area.
-9. **Titans agent against openers** (`bespoke`, small): let `HitCancel` absorb space cannon, AFB
+5. **Titans agent against openers** (`bespoke`, small): let `HitCancel` absorb space cannon, AFB
    and bombardment hits.
-10. **Firmament agent** (`bespoke`, small): drop the opponent's space cannon offense.
-11. **The Thundarian** (`bespoke`): one round rerolled when it went badly, in the style of War
-    Funding.
-12. **Titans hero before it is played** (`state`): attach `titanshero` to Elysium.
-13. **Obsidian agent** (`bespoke`): on-death forced destroy.
-14. **Bastion agent and hero** (`bespoke`): on-death galvanize and on-death volley.
-15. **L1Z1X agent** (`state`): one infantry becomes a mech; unit inputs already cover it.
+6. **Firmament agent** (`bespoke`, small): drop the opponent's space cannon offense.
+7. **The Thundarian** (`bespoke`): one round rerolled when it went badly, in the style of War
+   Funding.
+8. **Keleres hero round timing** (`bespoke`): the added ships skip space cannon and AFB.
+9. **Obsidian agent** (`bespoke`): on-death forced destroy.
+10. **Bastion agent and hero** (`bespoke`): on-death galvanize and on-death volley.
 
 ### Disagreements between the bot's combat code and ti4calc
 
@@ -151,6 +147,12 @@ Ranked by faction play rate, size of the swing and cost of the fit.
 - **Obsidian agent trigger**: the bot's text says that when a player's ship dies, that player's
   opponent destroys a ship of the same type, so Obsidian answers its own losses. ti4calc fires when
   an enemy ship dies and makes that same enemy lose a second ship of that type.
+- **Planet space cannon participation**: the live bot decides who may fire space cannon offense
+  with `ButtonHelper.getPlayersWithPds2Cover`, which counts units with SPACE CANNON and Custodia
+  Vigilia but not other planets with their own cannon, such as Elysium with the Titans hero
+  attached. The odds engine adds any player who controls a planet in the system with a space
+  cannon (`SimOpenerSelectionHelper.spaceCannonOffenceParticipants`), so it fires where the
+  rules say it does.
 - **Winnu and Obsidian commander gating**: ti4calc applies +2 or +1 whenever the box is ticked. The
   bot checks the system (Mecatol Rex, home or legendary; The Fracture). The rules agree; only the
   gating differs.

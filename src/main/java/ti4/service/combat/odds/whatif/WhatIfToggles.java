@@ -24,12 +24,14 @@ import ti4.model.TechnologyModel;
 import ti4.model.UnitModel;
 import ti4.service.combat.CombatRollType;
 import ti4.service.combat.sim.CombatSimStateMapper;
+import ti4.service.combat.sim.SimBoardChange;
 import ti4.service.combat.sim.SimEffect;
 import ti4.service.combat.sim.SimEffectCatalog;
 import ti4.service.combat.sim.SimEffectContext;
 import ti4.service.combat.sim.SimEffectEntry;
 import ti4.service.combat.sim.SimEffectType;
 import ti4.service.combat.sim.SimHypotheticals;
+import ti4.service.combat.sim.SimUnitChange;
 import ti4.service.combat.sim.SustainPolicy;
 
 public final class WhatIfToggles {
@@ -62,7 +64,13 @@ public final class WhatIfToggles {
         }
 
         record InvasionFlag(InvasionOption option) implements Contribution {}
+
+        record Board(SimBoardChange change) implements Contribution {}
+
+        record Units(SimUnitChange change) implements Contribution {}
     }
+
+    public record NamedUnitChange(String name, SimUnitChange change) {}
 
     public enum ToggleKind {
         ACTION_CARD,
@@ -97,6 +105,22 @@ public final class WhatIfToggles {
                 }
             }
             return new CombatSimStateMapper.InvasionOptions(disable, blitz);
+        }
+
+        public List<SimBoardChange> boardChanges() {
+            List<SimBoardChange> changes = new ArrayList<>();
+            for (ToggleOption option : applied) {
+                if (option.contribution() instanceof Contribution.Board(SimBoardChange change)) changes.add(change);
+            }
+            return changes;
+        }
+
+        public List<SimUnitChange> unitChanges() {
+            List<SimUnitChange> changes = new ArrayList<>();
+            for (ToggleOption option : applied) {
+                if (option.contribution() instanceof Contribution.Units(SimUnitChange change)) changes.add(change);
+            }
+            return changes;
         }
     }
 
@@ -186,6 +210,8 @@ public final class WhatIfToggles {
                 case Contribution.Graviton() -> graviton = true;
                 case Contribution.Policy(SustainPolicy flipped) -> policy = flipped;
                 case Contribution.InvasionFlag ignored -> {}
+                case Contribution.Board ignored -> {}
+                case Contribution.Units ignored -> {}
             }
         }
         return new SimHypotheticals(mods, effects, policy, graviton);
@@ -344,17 +370,25 @@ public final class WhatIfToggles {
             String token = entry.getToggle().getToken();
             if (byToken.containsKey(token)) continue;
             SimEffectCatalog.match(entry, context, grant -> copiesHeld(game, side, grant))
-                    .map(match -> optionOf(match, scope))
+                    .map(match -> optionOf(match, context, scope))
                     .ifPresent(option -> byToken.put(token, option));
         }
         return new ArrayList<>(byToken.values());
     }
 
-    private static ToggleOption optionOf(SimEffectCatalog.Match match, CombatScope scope) {
+    public static List<NamedUnitChange> autoUnitChanges(SimEffectContext context) {
+        return SimEffectCatalog.autoUnitChanges(context).stream()
+                .map(match -> new NamedUnitChange(
+                        nameOf(match.entry(), match.grant()),
+                        SimEffectCatalog.unitChange(match.entry().getEffect(), context)))
+                .toList();
+    }
+
+    private static ToggleOption optionOf(SimEffectCatalog.Match match, SimEffectContext context, CombatScope scope) {
         SimEffectEntry entry = match.entry();
         SimEffectEntry.Toggle toggle = entry.getToggle();
         String name = nameOf(entry, match.grant());
-        Contribution contribution = contributionOf(entry, match, name);
+        Contribution contribution = contributionOf(entry, match, context, name);
         if (contribution == null) return null;
         String label = toggle.isShowCopies() ? name + " ×" + match.copies() : name;
         return new ToggleOption(
@@ -365,7 +399,8 @@ public final class WhatIfToggles {
                 contribution);
     }
 
-    private static Contribution contributionOf(SimEffectEntry entry, SimEffectCatalog.Match match, String name) {
+    private static Contribution contributionOf(
+            SimEffectEntry entry, SimEffectCatalog.Match match, SimEffectContext context, String name) {
         SimEffectEntry.Spec spec = entry.getEffect();
         SimEffectType type = spec.getType();
         if (type.buildsSimEffect()) {
@@ -377,6 +412,11 @@ public final class WhatIfToggles {
             case BLITZ -> new Contribution.InvasionFlag(Contribution.InvasionOption.BLITZ);
             case DISABLE -> new Contribution.InvasionFlag(Contribution.InvasionOption.DISABLE);
             case COMBAT_MODIFIER -> modifierContribution(spec.getModifier(), match.grant(), name);
+            case UNLOCK_LEADER ->
+                new Contribution.Board(
+                        new SimBoardChange.UnlockLeader(match.grant().getAlias()));
+            case ATTACH -> new Contribution.Board(new SimBoardChange.Attach(spec.getPlanet(), spec.getAttachment()));
+            case CHANGE_UNITS -> new Contribution.Units(SimEffectCatalog.unitChange(spec, context));
             default -> null;
         };
     }
@@ -397,7 +437,8 @@ public final class WhatIfToggles {
             case LEADER_READY -> side.leaderReady(alias) ? 1 : 0;
             case PROMISSORY -> side.holdsPromissory(alias) ? 1 : 0;
             case ACTION_CARD -> heldActionCardCopies(side, alias);
-            case TECH, ABILITY, UNIT, LEADER_UNLOCKED -> SimEffectCatalog.boardCopies(game, side.player(), grant);
+            case TECH, ABILITY, UNIT, LEADER_UNLOCKED, LEADER_LOCKED ->
+                SimEffectCatalog.boardCopies(game, side.player(), grant);
         };
     }
 
@@ -419,7 +460,7 @@ public final class WhatIfToggles {
         return switch (grant.getType()) {
             case ACTION_CARD -> ToggleKind.ACTION_CARD;
             case PROMISSORY -> ToggleKind.PROMISSORY_NOTE;
-            case LEADER_READY, LEADER_UNLOCKED -> ToggleKind.LEADER;
+            case LEADER_READY, LEADER_UNLOCKED, LEADER_LOCKED -> ToggleKind.LEADER;
             case TECH, TECH_READY -> ToggleKind.TECHNOLOGY;
             case ABILITY -> ToggleKind.FACTION_ABILITY;
             case UNIT -> ToggleKind.OTHER;
@@ -427,7 +468,8 @@ public final class WhatIfToggles {
     }
 
     private static String nameOf(SimEffectEntry entry, SimEffectEntry.Grant grant) {
-        String fallback = entry.getToggle().getFallbackName();
+        String fallback =
+                entry.getToggle() == null ? entry.getAlias() : entry.getToggle().getFallbackName();
         if (grant == null) return fallback;
         String alias = grant.getAlias();
         String name = switch (grant.getType()) {
@@ -443,7 +485,7 @@ public final class WhatIfToggles {
                 PromissoryNoteModel note = Mapper.getPromissoryNote(alias);
                 yield note == null ? null : note.getName();
             }
-            case LEADER_READY, LEADER_UNLOCKED -> {
+            case LEADER_READY, LEADER_UNLOCKED, LEADER_LOCKED -> {
                 LeaderModel leader = Mapper.getLeader(alias);
                 yield leader == null ? null : leader.getName();
             }

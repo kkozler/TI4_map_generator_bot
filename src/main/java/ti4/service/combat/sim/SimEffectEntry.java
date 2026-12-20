@@ -1,7 +1,9 @@
 package ti4.service.combat.sim;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import lombok.Data;
 import org.apache.commons.lang3.StringUtils;
 import ti4.model.ModelInterface;
@@ -40,6 +42,7 @@ public class SimEffectEntry implements ModelInterface {
         ABILITY(true),
         UNIT(true),
         LEADER_UNLOCKED(true),
+        LEADER_LOCKED(true),
         LEADER_READY(false),
         ACTION_CARD(false),
         PROMISSORY(false);
@@ -74,6 +77,10 @@ public class SimEffectEntry implements ModelInterface {
         private SimPhase phase;
         private List<String> scopes = new ArrayList<>();
         private String modifier;
+        private Map<String, Integer> units = new LinkedHashMap<>();
+        private SimUnitSource unitsFrom;
+        private String planet;
+        private String attachment;
     }
 
     @Data
@@ -114,12 +121,18 @@ public class SimEffectEntry implements ModelInterface {
             return false;
         }
         if (!effect.getType().requiredParametersPresent(effect)) return false;
+        if (effect.getType() == SimEffectType.UNLOCK_LEADER && !grantsOnlyLockedLeaders()) return false;
         return mode == Mode.AUTO ? validAuto() : validSwitch();
+    }
+
+    private boolean grantsOnlyLockedLeaders() {
+        return !grantedBy.isEmpty() && grantedBy.stream().allMatch(grant -> grant.getType() == GrantType.LEADER_LOCKED);
     }
 
     private boolean validAuto() {
         return toggle == null
                 && role == Role.EITHER
+                && !effect.getType().changesBoard()
                 && effect.getAmountFrom() != SimEffectAmount.HELD_COPIES
                 && grantedBy.stream().allMatch(grant -> grant.getType().readableFromBoard());
     }

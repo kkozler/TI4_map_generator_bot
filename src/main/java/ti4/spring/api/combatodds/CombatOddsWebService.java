@@ -14,6 +14,7 @@ import ti4.game.Game;
 import ti4.game.Planet;
 import ti4.game.Player;
 import ti4.game.Tile;
+import ti4.game.persistence.GameSnapshots;
 import ti4.model.Mapper;
 import ti4.model.UnitModel;
 import ti4.service.combat.odds.CampaignOddsRequest;
@@ -27,10 +28,13 @@ import ti4.service.combat.odds.whatif.WhatIfToggles;
 import ti4.service.combat.sim.CombatSimCampaignResult;
 import ti4.service.combat.sim.CombatSimResult;
 import ti4.service.combat.sim.CombatSimStateMapper;
+import ti4.service.combat.sim.SimBoardChange;
 import ti4.service.combat.sim.SimCombatKind;
+import ti4.service.combat.sim.SimEffectContext;
 import ti4.service.combat.sim.SimHypotheticals;
 import ti4.service.combat.sim.SimPhase;
 import ti4.service.combat.sim.SimSideInput;
+import ti4.service.combat.sim.SimUnitChange;
 
 @Service
 public class CombatOddsWebService {
@@ -76,24 +80,9 @@ public class CombatOddsWebService {
 
     private record Battle(CombatOddsScenario scenario, CombatOddsRequest request) {
 
-        Game game() {
-            return scenario.game();
-        }
-
-        Tile tile() {
-            return scenario.tile();
-        }
-
-        Planet planet() {
-            return scenario.planet();
-        }
-
-        SimSideInput attackerInput(Predicate<UnitModel> kind) {
-            return sideInput(scenario.attacker(), request.attacker(), kind);
-        }
-
-        SimSideInput defenderInput(Predicate<UnitModel> kind) {
-            return sideInput(scenario.defender(), request.defender(), kind);
+        Board baseline() {
+            return new Board(
+                    scenario.game(), scenario.tile(), scenario.planet(), scenario.attacker(), scenario.defender());
         }
 
         Switches switches() {
@@ -101,12 +90,70 @@ public class CombatOddsWebService {
                     resolve(scenario, request.scope(), true, request.attacker().switches()),
                     resolve(scenario, request.scope(), false, request.defender().switches()));
         }
+
+        SimSideInput input(Board board, boolean attackerSide, Predicate<UnitModel> kind) {
+            return input(board, attackerSide, kind, List.of());
+        }
+
+        SimSideInput input(Board board, boolean attackerSide, Predicate<UnitModel> kind, List<SimUnitChange> switched) {
+            CombatOddsRequest.Side side = attackerSide ? request.attacker() : request.defender();
+            SimSideInput input = sideInput(board.player(attackerSide), side, kind);
+            for (WhatIfToggles.NamedUnitChange auto : board.autoUnitChanges(attackerSide, kind == GROUND_FORCES)) {
+                input = auto.change().applyTo(input);
+            }
+            for (SimUnitChange change : switched) {
+                input = change.applyTo(input);
+            }
+            return input;
+        }
+    }
+
+    private record Board(Game game, Tile tile, Planet planet, Player attacker, Player defender) {
+
+        Player player(boolean attackerSide) {
+            return attackerSide ? attacker : defender;
+        }
+
+        Board with(Switches switches) {
+            List<SimBoardChange> attackerChanges = switches.attacker().boardChanges();
+            List<SimBoardChange> defenderChanges = switches.defender().boardChanges();
+            if (attackerChanges.isEmpty() && defenderChanges.isEmpty()) return this;
+            Game copy = GameSnapshots.copy(game);
+            Tile copyTile = copy.getTileByPosition(tile.getPosition());
+            Planet copyPlanet = planet == null ? null : copyTile.getUnitHolderFromPlanet(planet.getName());
+            Player copyAttacker = copy.getPlayer(attacker.getUserID());
+            Player copyDefender = copy.getPlayer(defender.getUserID());
+            attackerChanges.forEach(change -> change.apply(copy, copyTile, copyAttacker));
+            defenderChanges.forEach(change -> change.apply(copy, copyTile, copyDefender));
+            return new Board(copy, copyTile, copyPlanet, copyAttacker, copyDefender);
+        }
+
+        List<WhatIfToggles.NamedUnitChange> autoUnitChanges(boolean attackerSide, boolean ground) {
+            SimEffectContext context = new SimEffectContext(
+                    game,
+                    tile,
+                    ground ? planet : null,
+                    player(attackerSide),
+                    player(!attackerSide),
+                    Map.of(),
+                    ground,
+                    true,
+                    attackerSide);
+            return WhatIfToggles.autoUnitChanges(context);
+        }
     }
 
     private record Switches(WhatIfToggles.Resolution attacker, WhatIfToggles.Resolution defender) {
+        static final Switches NONE = new Switches(
+                new WhatIfToggles.Resolution(SimHypotheticals.NONE, List.of(), List.of()),
+                new WhatIfToggles.Resolution(SimHypotheticals.NONE, List.of(), List.of()));
 
         boolean anyApplied() {
             return !attacker.applied().isEmpty() || !defender.applied().isEmpty();
+        }
+
+        List<SimUnitChange> unitChanges(boolean attackerSide) {
+            return (attackerSide ? attacker : defender).unitChanges();
         }
     }
 
@@ -178,43 +225,60 @@ public class CombatOddsWebService {
 
     private static CombatOddsResponse space(Battle battle) {
         Switches switches = battle.switches();
-        SimSideInput attacker = battle.attackerInput(SHIPS);
-        SimSideInput defender = battle.defenderInput(SHIPS);
-        OddsRequest baseline = new OddsRequest(battle.game(), battle.tile(), attacker, defender);
+        Board board = battle.baseline();
+        OddsRequest baseline = new OddsRequest(
+                board.game(), board.tile(), battle.input(board, true, SHIPS), battle.input(board, false, SHIPS));
 
         CombatOddsService.OddsOutcome shown;
         CombatOddsResponse.Result baselineResult = null;
+        Board shownBoard = board;
         if (switches.anyApplied()) {
+            shownBoard = board.with(switches);
             OddsRequest whatIf = new OddsRequest(
-                    battle.game(),
-                    battle.tile(),
-                    attacker.withHypotheticals(switches.attacker().hypotheticals()),
-                    defender.withHypotheticals(switches.defender().hypotheticals()));
+                    shownBoard.game(),
+                    shownBoard.tile(),
+                    battle.input(shownBoard, true, SHIPS, switches.unitChanges(true))
+                            .withHypotheticals(switches.attacker().hypotheticals()),
+                    battle.input(shownBoard, false, SHIPS, switches.unitChanges(false))
+                            .withHypotheticals(switches.defender().hypotheticals()));
             CombatOddsService.WhatIfOutcome pair = CombatOddsService.computeWhatIf(baseline, whatIf);
             shown = pair.whatIf();
             baselineResult = spaceResult(pair.baseline().result());
         } else {
             shown = CombatOddsService.compute(baseline);
         }
-        return response(battle, switches, spaceResult(shown.result()), baselineResult, List.of(shown.spec()));
+        return response(
+                battle,
+                switches,
+                spaceResult(shown.result()),
+                baselineResult,
+                List.of(shown.spec()),
+                autoUnitLabels(shownBoard, false));
     }
 
     private static CombatOddsResponse ground(Battle battle) {
         Switches switches = battle.switches();
-        SimSideInput attacker = battle.attackerInput(GROUND_FORCES);
-        SimSideInput defender = battle.defenderInput(GROUND_FORCES);
-        GroundOddsRequest baseline =
-                new GroundOddsRequest(battle.game(), battle.tile(), battle.planet(), attacker, defender);
+        Board board = battle.baseline();
+        GroundOddsRequest baseline = new GroundOddsRequest(
+                board.game(),
+                board.tile(),
+                board.planet(),
+                battle.input(board, true, GROUND_FORCES),
+                battle.input(board, false, GROUND_FORCES));
 
         CombatOddsService.GroundOddsOutcome shown;
         CombatOddsResponse.Result baselineResult = null;
+        Board shownBoard = board;
         if (switches.anyApplied()) {
+            shownBoard = board.with(switches);
             GroundOddsRequest whatIf = new GroundOddsRequest(
-                    battle.game(),
-                    battle.tile(),
-                    battle.planet(),
-                    attacker.withHypotheticals(switches.attacker().hypotheticals()),
-                    defender.withHypotheticals(switches.defender().hypotheticals()),
+                    shownBoard.game(),
+                    shownBoard.tile(),
+                    shownBoard.planet(),
+                    battle.input(shownBoard, true, GROUND_FORCES, switches.unitChanges(true))
+                            .withHypotheticals(switches.attacker().hypotheticals()),
+                    battle.input(shownBoard, false, GROUND_FORCES, switches.unitChanges(false))
+                            .withHypotheticals(switches.defender().hypotheticals()),
                     switches.attacker().invasionOptions());
             CombatOddsService.GroundWhatIfOutcome pair = CombatOddsService.computeWhatIfInvasion(baseline, whatIf);
             shown = pair.whatIf();
@@ -222,38 +286,26 @@ public class CombatOddsWebService {
         } else {
             shown = CombatOddsService.computeInvasion(baseline);
         }
-        return response(battle, switches, groundResult(shown.figures()), baselineResult, List.of(shown.spec()));
+        return response(
+                battle,
+                switches,
+                groundResult(shown.figures()),
+                baselineResult,
+                List.of(shown.spec()),
+                autoUnitLabels(shownBoard, true));
     }
 
     private static CombatOddsResponse campaign(Battle battle) {
         Switches switches = battle.switches();
-        SimSideInput spaceAttacker = battle.attackerInput(SHIPS);
-        SimSideInput spaceDefender = spaceAttacker.unitCounts().isEmpty()
-                ? new SimSideInput(battle.scenario().defender(), Map.of(), Map.of(), SimHypotheticals.NONE, true)
-                : battle.defenderInput(SHIPS);
-        SimSideInput groundAttacker = battle.attackerInput(GROUND_FORCES);
-        SimSideInput groundDefender = battle.defenderInput(GROUND_FORCES);
-        CampaignOddsRequest baseline = new CampaignOddsRequest(
-                battle.game(),
-                battle.tile(),
-                battle.planet(),
-                spaceAttacker,
-                spaceDefender,
-                groundAttacker,
-                groundDefender);
+        Board board = battle.baseline();
+        CampaignOddsRequest baseline = campaignRequest(battle, board, Switches.NONE);
 
         CombatOddsService.CampaignOddsOutcome shown;
         CombatOddsResponse.Result baselineResult = null;
+        Board shownBoard = board;
         if (switches.anyApplied()) {
-            CampaignOddsRequest whatIf = new CampaignOddsRequest(
-                    battle.game(),
-                    battle.tile(),
-                    battle.planet(),
-                    spaceAttacker,
-                    spaceDefender,
-                    groundAttacker.withHypotheticals(switches.attacker().hypotheticals()),
-                    groundDefender.withHypotheticals(switches.defender().hypotheticals()),
-                    switches.attacker().invasionOptions());
+            shownBoard = board.with(switches);
+            CampaignOddsRequest whatIf = campaignRequest(battle, shownBoard, switches);
             CombatOddsService.CampaignWhatIfOutcome pair = CombatOddsService.computeWhatIfCampaign(baseline, whatIf);
             shown = pair.whatIf();
             baselineResult = campaignResult(pair.baseline().result());
@@ -263,7 +315,31 @@ public class CombatOddsWebService {
         List<CombatSimStateMapper.SimBattleSpec> specs = new ArrayList<>();
         if (shown.spec().spaceSpec() != null) specs.add(shown.spec().spaceSpec());
         specs.add(shown.spec().invasionSpec());
-        return response(battle, switches, campaignResult(shown.result()), baselineResult, specs);
+        return response(
+                battle,
+                switches,
+                campaignResult(shown.result()),
+                baselineResult,
+                specs,
+                autoUnitLabels(shownBoard, true));
+    }
+
+    private static CampaignOddsRequest campaignRequest(Battle battle, Board board, Switches switches) {
+        SimSideInput spaceAttacker = battle.input(board, true, SHIPS);
+        SimSideInput spaceDefender = spaceAttacker.unitCounts().isEmpty()
+                ? new SimSideInput(board.defender(), Map.of(), Map.of(), SimHypotheticals.NONE, true)
+                : battle.input(board, false, SHIPS);
+        return new CampaignOddsRequest(
+                board.game(),
+                board.tile(),
+                board.planet(),
+                spaceAttacker,
+                spaceDefender,
+                battle.input(board, true, GROUND_FORCES, switches.unitChanges(true))
+                        .withHypotheticals(switches.attacker().hypotheticals()),
+                battle.input(board, false, GROUND_FORCES, switches.unitChanges(false))
+                        .withHypotheticals(switches.defender().hypotheticals()),
+                switches.attacker().invasionOptions());
     }
 
     private static CombatOddsResponse response(
@@ -271,11 +347,22 @@ public class CombatOddsWebService {
             Switches switches,
             CombatOddsResponse.Result result,
             CombatOddsResponse.Result baseline,
-            List<CombatSimStateMapper.SimBattleSpec> specs) {
+            List<CombatSimStateMapper.SimBattleSpec> specs,
+            PerSide<List<String>> unitLabels) {
         PerSide<List<String>> dropped = new PerSide<>(
                 droppedTokens(battle.request().attacker().switches(), switches.attacker()),
                 droppedTokens(battle.request().defender().switches(), switches.defender()));
-        return new CombatOddsResponse(result, baseline, dropped, modelled(specs));
+        return new CombatOddsResponse(result, baseline, dropped, modelled(specs, unitLabels));
+    }
+
+    private static PerSide<List<String>> autoUnitLabels(Board board, boolean ground) {
+        return new PerSide<>(autoUnitLabels(board, true, ground), autoUnitLabels(board, false, ground));
+    }
+
+    private static List<String> autoUnitLabels(Board board, boolean attackerSide, boolean ground) {
+        return board.autoUnitChanges(attackerSide, ground).stream()
+                .map(WhatIfToggles.NamedUnitChange::name)
+                .toList();
     }
 
     private static List<String> droppedTokens(Collection<String> requested, WhatIfToggles.Resolution resolution) {
@@ -284,12 +371,16 @@ public class CombatOddsWebService {
         return requested.stream().filter(token -> !applied.contains(token)).toList();
     }
 
-    private static PerSide<List<String>> modelled(List<CombatSimStateMapper.SimBattleSpec> specs) {
-        return new PerSide<>(modelledLabels(specs, true), modelledLabels(specs, false));
+    private static PerSide<List<String>> modelled(
+            List<CombatSimStateMapper.SimBattleSpec> specs, PerSide<List<String>> unitLabels) {
+        return new PerSide<>(
+                modelledLabels(specs, true, unitLabels.attacker()),
+                modelledLabels(specs, false, unitLabels.defender()));
     }
 
-    private static List<String> modelledLabels(List<CombatSimStateMapper.SimBattleSpec> specs, boolean attackerSide) {
-        Set<String> labels = new LinkedHashSet<>();
+    private static List<String> modelledLabels(
+            List<CombatSimStateMapper.SimBattleSpec> specs, boolean attackerSide, List<String> unitLabels) {
+        Set<String> labels = new LinkedHashSet<>(unitLabels);
         for (CombatSimStateMapper.SimBattleSpec spec : specs) {
             labels.addAll(SimEffectLabels.sideLabels(
                     (attackerSide ? spec.attackerEffects() : spec.defenderEffects()).effects(),

@@ -65,6 +65,27 @@ class SimOpenerSelectionHelperTest extends BaseTi4Test {
         return shooters.unbound().entrySet().iterator().next();
     }
 
+    // Elysium with the Titans hero attached has SPACE CANNON 5 (x3) and no unit carries it, so no
+    // PDS cover check sees it; the planet's own cannon still brings its controller into the step.
+    @Test
+    void aPlanetWithItsOwnSpaceCannonBringsItsControllerIntoSpaceCannonOffence() {
+        CombatTestHarness harness = new CombatTestHarness();
+        Player sol = harness.player("sol");
+        Player titans = harness.player("titans");
+        Tile elysium = harness.tile("55");
+        elysium.getUnitHolderFromPlanet("elysium").addControl(Mapper.getControlID(titans.getColor()));
+        CombatTestHarness.add(elysium, titans, UnitType.Cruiser, 1);
+        CombatTestHarness.add(elysium, sol, UnitType.Destroyer, 1);
+
+        assertTrue(collectAgainst(harness, elysium, titans, sol).isEmpty(), "Elysium has no cannon yet");
+
+        elysium.addToken("attachment_titanshero.png", "elysium");
+
+        Map.Entry<UnitModel, Integer> shooter = onlyUnbound(collectAgainst(harness, elysium, titans, sol));
+        assertEquals(3, shooter.getKey().getSpaceCannonDieCount());
+        assertEquals(5, shooter.getKey().getSpaceCannonHitsOn());
+    }
+
     @Test
     void deepSpaceCannonFiresFromAdjacentTileButBasePdsDoesNot() {
         CombatTestHarness harness = new CombatTestHarness();

@@ -66,8 +66,8 @@ dice modifier cannot express. `SimEffectCatalog` loads it in file order. Each en
 - `mode`: `AUTO` applies whenever the board grants it; `SWITCH` becomes a switch on the Odds tab;
 - `combat` (`SPACE`, `GROUND`, `ANY`), `openersOnly`, and `role` for switches that need the side to
   attack or defend;
-- `grantedBy`: any of a tech, ready tech, ability, unit, unlocked or ready leader, action card or
-  promissory note. An entry with no grant is a tactic, such as not risking Direct Hit;
+- `grantedBy`: any of a tech, ready tech, ability, unit, unlocked, locked or ready leader, action
+  card or promissory note. An entry with no grant is a tactic, such as not risking Direct Hit;
 - `conditions`: named checks from the closed `SimEffectCondition` enum, such as
   `WORMHOLE_IN_SYSTEM` or `ASSAULT_CANNON_FLEET`;
 - `effect`: a `SimEffectType` and its parameters. The amount is fixed or comes from
@@ -76,13 +76,25 @@ dice modifier cannot express. `SimEffectCatalog` loads it in file order. Each en
 - `toggle` (switches only): the token, a fallback name and the description. The label is the
   granting component's name, and the switch's kind follows from the grant type.
 
+Most effect types become a `SimEffect` for the simulator. Three change the battle's inputs instead:
+
+- `UNLOCK_LEADER` and `ATTACH` (switches only) change the board. The web service applies them to a
+  second copy of the scenario game, and only the what-if run uses that copy, so the baseline keeps
+  the board as it is. Every rule that reads the board then sees the change: an unlocked
+  commander's modifiers, rerolls and auto entries, or Elysium's space cannon.
+- `CHANGE_UNITS` adds or removes units by async id (`{"gf": -1, "mf": 1}`), or places the units a
+  `SimUnitSource` names, such as the ships stored on the Crimson hero. Additions stop at the unit
+  limit; a swap happens whole or not at all. Auto unit changes run on both runs and are listed in
+  the response's `modelled` labels.
+
 An action card grant names one alias and matches every held card with that card's name, so
 variant and homebrew decks match. Entries that share a token are alternatives; the first one
 offered wins, as with the two Proxima Targeting techs. Adding a component whose effect type
 exists is a data edit. A new effect type, condition or amount source is Java:
 `SimEffectType`, `SimEffectCondition`, `SimEffectAmount` and the simulator hook behind it.
 
-Auto entries may only use grants the board answers (tech, ability, unit, unlocked leader).
+Auto entries may only use grants the board answers (tech, ability, unit, unlocked or locked
+leader) and may not change the board.
 `SimEffectCatalogTest` checks every entry is well formed, names components that exist, and builds.
 
 ### State mapping
@@ -93,7 +105,9 @@ real dice:
 - combatants: `CombatUnitSelectionHelper.collectCombatRoundUnits`;
 - opener and ground shooters: `CombatRollService`'s own collectors for AFB, space cannon
   offence (third-party PDS included), bombardment and space cannon defence, called with a null
-  event;
+  event. Who may fire space cannon offence comes from `ButtonHelper.getPlayersWithPds2Cover`, plus
+  any player who controls a planet in the system with its own space cannon, which that check
+  does not count;
 - dice and hit numbers: `CombatStatsService.getCombatRoundProfile` with modifiers from
   `CombatModHelper.getModifiers`, which merges permanent sources and declared temporary
   modifiers.
@@ -278,6 +292,8 @@ without retries.
 | Fog of War refused | What a scenario may read of other players is not settled in fog |
 | Keep the ti4calc links in the dossier | Spectators cannot call the endpoints |
 | Component-to-effect mapping in `data/sim_effects`; conditions, amounts and effect types in Java enums | A component with a known effect is a data edit; the condition and effect vocabulary stays closed and type-checked rather than strings resolved by a growing switch |
+| Leader switches change a copy of the scenario or the side's unit inputs, not the simulator | Unlocking a commander or attaching the Titans hero lets every rule that reads the board apply unchanged; placed units are ordinary units. Only effects the board cannot express need a simulator hook |
+| Space cannon offence counts a controlled planet's own cannon | The rules let Elysium with the Titans hero fire; the live bot's cover check does not see planet cannons other than Custodia Vigilia |
 
 ## Open questions
 

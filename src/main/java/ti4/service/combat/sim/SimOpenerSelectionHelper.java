@@ -6,9 +6,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.apache.commons.lang3.tuple.Pair;
+import ti4.game.Planet;
 import ti4.game.Player;
 import ti4.game.UnitHolder;
 import ti4.helpers.ButtonHelper;
+import ti4.model.Mapper;
 import ti4.model.UnitModel;
 import ti4.service.combat.CombatRollService;
 import ti4.service.combat.CombatRollType;
@@ -31,8 +33,22 @@ final class SimOpenerSelectionHelper {
     }
 
     static List<Player> spaceCannonOffenceParticipants(SimBoard board, Player attacker) {
-        return ButtonHelper.getPlayersWithPds2Cover(
-                attacker, board.game(), board.tile().getPosition());
+        List<Player> participants = new ArrayList<>(ButtonHelper.getPlayersWithPds2Cover(
+                attacker, board.game(), board.tile().getPosition()));
+        for (Player player : board.game().getRealPlayers()) {
+            if (player != attacker && !participants.contains(player) && controlsPlanetSpaceCannon(board, player)) {
+                participants.add(player);
+            }
+        }
+        return participants;
+    }
+
+    private static boolean controlsPlanetSpaceCannon(SimBoard board, Player player) {
+        String controlId = Mapper.getControlID(player.getColor());
+        for (Planet planet : board.tile().getPlanetUnitHolders()) {
+            if (planet.getSpaceCannonDieCount() > 0 && planet.getControlList().contains(controlId)) return true;
+        }
+        return false;
     }
 
     static ShooterCollection collectScoShooters(SimBoard board, SimSideInput self, List<Player> participants) {

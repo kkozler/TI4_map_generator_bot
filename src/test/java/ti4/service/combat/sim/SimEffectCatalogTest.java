@@ -108,7 +108,7 @@ class SimEffectCatalogTest extends BaseTi4Test {
             case TECH, TECH_READY -> Mapper.getTech(alias) != null;
             case ABILITY -> Mapper.isValidAbility(alias);
             case UNIT -> Mapper.getUnit(alias) != null;
-            case LEADER_UNLOCKED, LEADER_READY -> Mapper.getLeader(alias) != null;
+            case LEADER_UNLOCKED, LEADER_READY, LEADER_LOCKED -> Mapper.getLeader(alias) != null;
             case ACTION_CARD -> Mapper.isValidActionCard(alias);
             case PROMISSORY -> Mapper.getPromissoryNote(alias) != null;
         };
