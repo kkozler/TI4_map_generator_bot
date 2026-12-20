@@ -387,7 +387,7 @@ class GroundWhatIfTogglesTest extends BaseTi4Test {
 
         ToggleOption repairs = findByToken(options, "e.er").orElseThrow();
         assertEquals(
-                "Repairs all your damaged units at the first moment any are damaged (Action Card)",
+                "Repairs all your damaged units at the first moment any are damaged",
                 repairs.description(),
                 "mechs sustain — the ground wording says units, not ships");
         assertEquals(new Contribution.Effect(new SimEffect.EmergencyRepairs()), repairs.contribution());

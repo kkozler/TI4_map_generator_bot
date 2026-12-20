@@ -46,8 +46,9 @@ class WhatIfTogglesTest extends BaseTi4Test {
         assertTrue(option.isPresent(), "held Morale Boost must be offered");
         assertEquals("Morale Boost", option.orElseThrow().label());
         assertEquals(
-                "+1 to all your combat rolls, first round only (Action Card)",
+                "+1 to all your combat rolls, first round only",
                 option.orElseThrow().description());
+        assertEquals(WhatIfToggles.ToggleKind.ACTION_CARD, option.orElseThrow().kind());
         assertEquals(
                 "plus1_1round_all", option.orElseThrow().mod().getModifier().getAlias());
 
@@ -84,7 +85,8 @@ class WhatIfTogglesTest extends BaseTi4Test {
         ToggleOption moraleBoost = findByToken(options, "a.mb1").orElseThrow();
         ToggleOption supercharge = findByToken(options, "t.sc").orElseThrow();
         assertEquals("Supercharge", supercharge.label());
-        assertEquals("+1 to all your combat rolls, first round only (Technology)", supercharge.description());
+        assertEquals("+1 to all your combat rolls, first round only", supercharge.description());
+        assertEquals(WhatIfToggles.ToggleKind.TECHNOLOGY, supercharge.kind());
         assertEquals(
                 moraleBoost.mod().getModifier().getAlias(),
                 supercharge.mod().getModifier().getAlias(),
@@ -103,11 +105,12 @@ class WhatIfTogglesTest extends BaseTi4Test {
         List<ToggleOption> options = toggles(harness, tile, sol);
 
         assertEquals(
-                "+2 to your fighters' rolls, first round only (Action Card)",
+                "+2 to your fighters' rolls, first round only",
                 findByToken(options, "a.f_prototype").orElseThrow().description());
         ToggleOption vassalage = findByToken(options, "p.dspnkjal").orElseThrow();
         assertEquals("Vassalage", vassalage.label());
-        assertEquals("+1 to your fighters' rolls, whole combat (Promissory Note)", vassalage.description());
+        assertEquals("+1 to your fighters' rolls, whole combat", vassalage.description());
+        assertEquals(WhatIfToggles.ToggleKind.PROMISSORY_NOTE, vassalage.kind());
     }
 
     @Test
@@ -119,7 +122,8 @@ class WhatIfTogglesTest extends BaseTi4Test {
         ToggleOption hero = findByToken(toggles(harness, tile, vaylerian), "l.vaylerianhero")
                 .orElseThrow();
         assertEquals(Mapper.getLeader("vaylerianhero").getName(), hero.label());
-        assertEquals("+1 to all your combat rolls, whole combat (Leader)", hero.description());
+        assertEquals("+1 to all your combat rolls, whole combat", hero.description());
+        assertEquals(WhatIfToggles.ToggleKind.LEADER, hero.kind());
 
         vaylerian.removeLeader("vaylerianhero");
         assertTrue(findByToken(toggles(harness, tile, vaylerian), "l.vaylerianhero")
@@ -259,9 +263,7 @@ class WhatIfTogglesTest extends BaseTi4Test {
         ToggleOption graviton = options.getLast();
         assertEquals("g", graviton.token());
         assertEquals("Graviton Laser System", graviton.label());
-        assertEquals(
-                "Your Space Cannon hits must be assigned to non-fighter ships first (Technology)",
-                graviton.description());
+        assertEquals("Your Space Cannon hits must be assigned to non-fighter ships first", graviton.description());
         assertNull(graviton.mod(), "the Graviton toggle sets the flag, not a flat modifier");
         for (ToggleOption option : options) {
             assertTrue(option.label().length() <= 100, "select label cap: " + option.label());

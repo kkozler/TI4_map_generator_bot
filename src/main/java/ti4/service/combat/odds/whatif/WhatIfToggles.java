@@ -80,7 +80,18 @@ public final class WhatIfToggles {
         record InvasionFlag(InvasionOption option) implements Contribution {}
     }
 
-    public record ToggleOption(String token, String label, String description, Contribution contribution) {
+    public enum ToggleKind {
+        ACTION_CARD,
+        PROMISSORY_NOTE,
+        LEADER,
+        TECHNOLOGY,
+        FACTION_ABILITY,
+        TACTIC,
+        OTHER
+    }
+
+    public record ToggleOption(
+            String token, String label, ToggleKind kind, String description, Contribution contribution) {
         public NamedCombatModifierModel mod() {
             return contribution instanceof Contribution.Mod(NamedCombatModifierModel value) ? value : null;
         }
@@ -126,12 +137,12 @@ public final class WhatIfToggles {
             heldCardEffectProvider(
                     "e.rs",
                     REFLECTIVE_SHIELDING_NAME,
-                    "Your first sustain this combat returns 2 hits at your opponent (Action Card)",
+                    "Your first sustain this combat returns 2 hits at your opponent",
                     new SimEffect.SustainRetaliation(2, 1, 0)),
             heldCardEffectProvider(
                     "e.cte",
                     COURAGEOUS_NAME,
-                    "Your first ship lost rolls 2 dice at its combat value; each hit destroys a ship (Action Card)",
+                    "Your first ship lost rolls 2 dice at its combat value; each hit destroys a ship",
                     new SimEffect.CourageousToTheEnd()),
             warFundingProvider(),
             munitionsProvider(),
@@ -143,12 +154,12 @@ public final class WhatIfToggles {
             invasionFlagProvider(
                     "e.blitz",
                     BLITZ_NAME,
-                    "Your non-fighter ships without Bombardment bombard at 6 for this invasion (Action Card)",
+                    "Your non-fighter ships without Bombardment bombard at 6 for this invasion",
                     Contribution.InvasionOption.BLITZ),
             invasionFlagProvider(
                     "e.disable",
                     DISABLE_NAME,
-                    "Their PDS lose Planetary Shield and Space Cannon for this invasion (Action Card)",
+                    "Their PDS lose Planetary Shield and Space Cannon for this invasion",
                     Contribution.InvasionOption.DISABLE),
             maneuveringJetsProvider(),
             bunkerProvider(),
@@ -333,7 +344,7 @@ public final class WhatIfToggles {
             String token, String name, String relatedType, String relatedAlias, CombatModifierModel modifier) {
         NamedCombatModifierModel named =
                 new NamedCombatModifierModel(modifier, Mapper.getRelatedName(relatedAlias, relatedType));
-        return new ToggleOption(token, clamp(name), describe(modifier, relatedType), new Contribution.Mod(named));
+        return new ToggleOption(token, clamp(name), kind(relatedType), describe(modifier), new Contribution.Mod(named));
     }
 
     static NamedCombatModifierModel namedModifierForActionCard(String acAlias) {
@@ -350,13 +361,12 @@ public final class WhatIfToggles {
         return null;
     }
 
-    private static String describe(CombatModifierModel modifier, String relatedType) {
+    private static String describe(CombatModifierModel modifier) {
         String value = (modifier.getValue() >= 0 ? "+" : "") + modifier.getValue();
         String duration = Constants.MOD_TEMP_ONE_ROUND.equals(modifier.getPersistenceType())
                 ? "first round only"
                 : "whole combat";
-        return clamp(
-                value + " to " + scopePhrase(modifier.getScope()) + ", " + duration + " (" + kind(relatedType) + ")");
+        return clamp(value + " to " + scopePhrase(modifier.getScope()) + ", " + duration);
     }
 
     private static String scopePhrase(String scope) {
@@ -378,13 +388,13 @@ public final class WhatIfToggles {
         return "your " + scope + " rolls";
     }
 
-    private static String kind(String relatedType) {
+    private static ToggleKind kind(String relatedType) {
         return switch (relatedType) {
-            case Constants.AC -> "Action Card";
-            case Constants.TECH -> "Technology";
-            case Constants.LEADER -> "Leader";
-            case Constants.PROMISSORY_NOTES -> "Promissory Note";
-            default -> "Card";
+            case Constants.AC -> ToggleKind.ACTION_CARD;
+            case Constants.TECH -> ToggleKind.TECHNOLOGY;
+            case Constants.LEADER -> ToggleKind.LEADER;
+            case Constants.PROMISSORY_NOTES -> ToggleKind.PROMISSORY_NOTE;
+            default -> ToggleKind.OTHER;
         };
     }
 
@@ -401,7 +411,8 @@ public final class WhatIfToggles {
                 (game, tile, side, scope) -> new ToggleOption(
                         GRAVITON_TOKEN,
                         clamp(gravitonName()),
-                        "Your Space Cannon hits must be assigned to non-fighter ships first (Technology)",
+                        ToggleKind.TECHNOLOGY,
+                        "Your Space Cannon hits must be assigned to non-fighter ships first",
                         new Contribution.Graviton()));
     }
 
@@ -415,7 +426,8 @@ public final class WhatIfToggles {
                     return new ToggleOption(
                             "e.dh",
                             clamp(DIRECT_HIT_NAME + " ×" + count),
-                            "Destroys an enemy ship each time one sustains, while copies last (Action Card)",
+                            ToggleKind.ACTION_CARD,
+                            "Destroys an enemy ship each time one sustains, while copies last",
                             new Contribution.Effect(new SimEffect.DirectHit(count)));
                 });
     }
@@ -430,7 +442,8 @@ public final class WhatIfToggles {
                     return new ToggleOption(
                             "e.sh",
                             clamp(SHIELDS_HOLDING_NAME + " ×" + count),
-                            "Cancels up to 2 hits against you per copy, spent on the first hits taken (Action Card)",
+                            ToggleKind.ACTION_CARD,
+                            "Cancels up to 2 hits against you per copy, spent on the first hits taken",
                             new Contribution.Effect(new SimEffect.ShieldsHolding(count)));
                 });
     }
@@ -441,8 +454,12 @@ public final class WhatIfToggles {
                 token,
                 () -> cardName,
                 (game, tile, side, scope) -> !scope.isGround() && heldCombatCardCount(side, cardName) > 0,
-                (game, tile, side, scope) ->
-                        new ToggleOption(token, clamp(cardName), clamp(description), new Contribution.Effect(effect)));
+                (game, tile, side, scope) -> new ToggleOption(
+                        token,
+                        clamp(cardName),
+                        ToggleKind.ACTION_CARD,
+                        clamp(description),
+                        new Contribution.Effect(effect)));
     }
 
     private static BespokeToggleProvider emergencyRepairsProvider() {
@@ -453,9 +470,10 @@ public final class WhatIfToggles {
                 (game, tile, side, scope) -> new ToggleOption(
                         "e.er",
                         clamp(EMERGENCY_REPAIRS_NAME),
+                        ToggleKind.ACTION_CARD,
                         scope.isGround()
-                                ? "Repairs all your damaged units at the first moment any are damaged (Action Card)"
-                                : "Repairs all your damaged ships at the first moment any are damaged (Action Card)",
+                                ? "Repairs all your damaged units at the first moment any are damaged"
+                                : "Repairs all your damaged ships at the first moment any are damaged",
                         new Contribution.Effect(new SimEffect.EmergencyRepairs())));
     }
 
@@ -467,7 +485,8 @@ public final class WhatIfToggles {
                 (game, tile, side, scope) -> new ToggleOption(
                         "e.wf",
                         clamp(promissoryName(WAR_FUNDING_PN, "War Funding")),
-                        "Round 1: rerolls all their dice if they beat the odds, plus your misses (Promissory Note)",
+                        ToggleKind.PROMISSORY_NOTE,
+                        "Round 1: rerolls all their dice if they beat the odds, plus your misses",
                         new Contribution.Effect(new SimEffect.WarFunding())));
     }
 
@@ -481,7 +500,8 @@ public final class WhatIfToggles {
                 (game, tile, side, scope) -> new ToggleOption(
                         "e.mr",
                         "Munitions Reserves",
-                        "Spends 2 trade goods per round to reroll your missed dice, starting round 1 (Faction Ability)",
+                        ToggleKind.FACTION_ABILITY,
+                        "Spends 2 trade goods per round to reroll your missed dice, starting round 1",
                         new Contribution.Effect(
                                 new SimEffect.SelfReroll(side.player().getTg() / 2))));
     }
@@ -496,7 +516,8 @@ public final class WhatIfToggles {
                 (game, tile, side, scope) -> new ToggleOption(
                         "e.ic",
                         clamp(techName("ic", "Impulse Core")),
-                        "Sacrifices your cheapest Sustain Damage ship at combat start for 1 hit (Technology)",
+                        ToggleKind.TECHNOLOGY,
+                        "Sacrifices your cheapest Sustain Damage ship at combat start for 1 hit",
                         new Contribution.Effect(new SimEffect.ImpulseCore())));
     }
 
@@ -508,7 +529,8 @@ public final class WhatIfToggles {
                 (game, tile, side, scope) -> new ToggleOption(
                         "e.dev",
                         "Devotion",
-                        "Ends each round by sacrificing your cheapest cruiser or destroyer for 1 hit (Faction Ability)",
+                        ToggleKind.FACTION_ABILITY,
+                        "Ends each round by sacrificing your cheapest cruiser or destroyer for 1 hit",
                         new Contribution.Effect(new SimEffect.Devotion())));
     }
 
@@ -520,7 +542,8 @@ public final class WhatIfToggles {
                 (game, tile, side, scope) -> new ToggleOption(
                         "e.ta",
                         clamp(leaderName(TITANS_AGENT_ID, "Titans Agent")),
-                        "Exhausts your agent to cancel 1 hit produced against you (Leader)",
+                        ToggleKind.LEADER,
+                        "Exhausts your agent to cancel 1 hit produced against you",
                         new Contribution.Effect(new SimEffect.HitCancel(1))));
     }
 
@@ -532,6 +555,7 @@ public final class WhatIfToggles {
                 (game, tile, side, scope) -> new ToggleOption(
                         NO_RISK_TOKEN,
                         "Don't risk Direct Hit",
+                        ToggleKind.TACTIC,
                         "Ships that Direct Hit could destroy stop sustaining while your opponent might hold a copy",
                         new Contribution.Policy(SustainPolicy.AVOID_DIRECT_HIT)));
     }
@@ -546,7 +570,8 @@ public final class WhatIfToggles {
                     return new ToggleOption(
                             "e.ft",
                             clamp(FIRE_TEAM_NAME + " ×" + count),
-                            "Rerolls your missed ground combat dice once (Action Card)",
+                            ToggleKind.ACTION_CARD,
+                            "Rerolls your missed ground combat dice once",
                             new Contribution.Effect(new SimEffect.SelfReroll(1)));
                 });
     }
@@ -561,7 +586,11 @@ public final class WhatIfToggles {
                         && scope.requesterAttacks()
                         && heldCombatCardCount(side, cardName) > 0,
                 (game, tile, side, scope) -> new ToggleOption(
-                        token, clamp(cardName), clamp(description), new Contribution.InvasionFlag(flag)));
+                        token,
+                        clamp(cardName),
+                        ToggleKind.ACTION_CARD,
+                        clamp(description),
+                        new Contribution.InvasionFlag(flag)));
     }
 
     private static BespokeToggleProvider maneuveringJetsProvider() {
@@ -575,7 +604,8 @@ public final class WhatIfToggles {
                 (game, tile, side, scope) -> new ToggleOption(
                         "e.mjets",
                         clamp(MANEUVERING_JETS_NAME),
-                        "Cancels 1 Space Cannon Defense hit against your landing force (Action Card)",
+                        ToggleKind.ACTION_CARD,
+                        "Cancels 1 Space Cannon Defense hit against your landing force",
                         new Contribution.Effect(new SimEffect.VolleyHitCancel(1, SimPhase.SPACE_CANNON_DEFENSE))));
     }
 
@@ -591,7 +621,8 @@ public final class WhatIfToggles {
                 (game, tile, side, scope) -> new ToggleOption(
                         "e.bunker",
                         clamp(bunkerName()),
-                        "-4 to each Bombardment roll against your planet (Action Card)",
+                        ToggleKind.ACTION_CARD,
+                        "-4 to each Bombardment roll against your planet",
                         new Contribution.Mod(bunkerModifier())));
     }
 
@@ -629,7 +660,8 @@ public final class WhatIfToggles {
                     return new ToggleOption(
                             "e.proxima",
                             clamp(proximaName()),
-                            clamp(cancels + " against your ground forces (Technology)"),
+                            ToggleKind.TECHNOLOGY,
+                            clamp(cancels + " against your ground forces"),
                             new Contribution.Effect(new SimEffect.VolleyHitCancel(budget, SimPhase.BOMBARDMENT)));
                 });
     }

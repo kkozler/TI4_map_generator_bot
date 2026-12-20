@@ -16,6 +16,7 @@ import ti4.game.Tile;
 import ti4.helpers.Units;
 import ti4.helpers.Units.UnitType;
 import ti4.model.Mapper;
+import ti4.service.combat.odds.whatif.WhatIfToggles;
 import ti4.testUtils.BaseTi4Test;
 import ti4.testUtils.CombatTestHarness;
 
@@ -95,6 +96,33 @@ class CombatOddsWebServiceTest extends BaseTi4Test {
         switchToken(options.sides().attacker(), "Morale Boost");
         switchToken(options.sides().defender(), "Morale Boost");
         assertTrue(fixture.sol.getActionCards().isEmpty());
+    }
+
+    @Test
+    void eachSwitchNamesTheKindOfPlayItIs() {
+        SpaceFixture fixture = new SpaceFixture();
+
+        CombatOddsOptions options =
+                service.options(fixture.harness.game, fixture.request(fixture.sol(Map.of("dn", 2))));
+
+        List<CombatOddsOptions.Switch> switches = options.sides().attacker().switches();
+        assertTrue(switches.stream().allMatch(option -> option.kind() != null));
+        assertEquals(
+                WhatIfToggles.ToggleKind.ACTION_CARD,
+                switchNamed(switches, "Morale Boost").kind());
+        assertEquals(
+                WhatIfToggles.ToggleKind.TACTIC,
+                switchNamed(switches, "Don't risk Direct Hit").kind());
+        assertFalse(
+                switchNamed(switches, "Morale Boost").description().contains("Action Card"),
+                "the kind travels as a field, not inside the description");
+    }
+
+    private static CombatOddsOptions.Switch switchNamed(List<CombatOddsOptions.Switch> switches, String label) {
+        return switches.stream()
+                .filter(option -> option.label().equals(label))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError(label + " is not offered: " + switches));
     }
 
     @Test

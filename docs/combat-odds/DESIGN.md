@@ -170,7 +170,7 @@ Options response:
     "attacker": {
       "units": [{ "asyncId": "dn", "name": "Dreadnought II", "sustains": true }],
       "techs": [{ "id": "dn2", "name": "Dreadnought II", "researched": false, "unitUpgrade": true }],
-      "switches": [{ "token": "a.mb1", "label": "Morale Boost", "description": "..." }]
+      "switches": [{ "token": "a.mb1", "label": "Morale Boost", "kind": "ACTION_CARD", "description": "..." }]
     },
     "defender": { "units": [], "techs": [], "switches": [] }
   }
@@ -182,6 +182,9 @@ faction techs, and anything the side has researched. `researched` reflects the b
 `units` lists the unit types the side owns once the scenario's techs apply, so the tab names a
 dreadnought "Dreadnought II" when that upgrade is chosen and offers a damaged count only for units
 that sustain damage.
+A switch's `kind` is one of `ACTION_CARD`, `PROMISSORY_NOTE`, `LEADER`, `TECHNOLOGY`,
+`FACTION_ABILITY`, `TACTIC` (a choice of play with no card, such as not risking Direct Hit) or
+`OTHER`; the tab groups switches by it. The description says only what the switch does.
 
 Simulation response:
 

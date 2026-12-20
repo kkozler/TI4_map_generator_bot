@@ -128,7 +128,8 @@ public class CombatOddsWebService {
                         source(scenario, attackerSide),
                         switchScope(scenario, scope, attackerSide))
                 .stream()
-                .map(option -> new CombatOddsOptions.Switch(option.token(), option.label(), option.description()))
+                .map(option -> new CombatOddsOptions.Switch(
+                        option.token(), option.label(), option.kind(), option.description()))
                 .toList();
     }
 
