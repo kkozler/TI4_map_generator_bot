@@ -1,0 +1,342 @@
+[
+    {
+        "alias": "duranium_armor",
+        "mode": "AUTO",
+        "combat": "ANY",
+        "grantedBy": [{ "type": "TECH", "alias": "da" }],
+        "effect": { "type": "DURANIUM_ARMOR" }
+    },
+    {
+        "alias": "non_euclidean_shielding",
+        "mode": "AUTO",
+        "combat": "ANY",
+        "grantedBy": [{ "type": "TECH", "alias": "nes" }],
+        "effect": { "type": "NON_EUCLIDEAN" }
+    },
+    {
+        "alias": "assault_cannon",
+        "mode": "AUTO",
+        "combat": "SPACE",
+        "openersOnly": true,
+        "grantedBy": [{ "type": "TECH", "alias": "asc" }],
+        "conditions": ["ASSAULT_CANNON_FLEET"],
+        "effect": { "type": "ASSAULT_CANNON" }
+    },
+    {
+        "alias": "dimensional_splicer",
+        "mode": "AUTO",
+        "combat": "SPACE",
+        "openersOnly": true,
+        "grantedBy": [{ "type": "TECH", "alias": "ds" }],
+        "conditions": ["WORMHOLE_IN_SYSTEM"],
+        "effect": { "type": "START_OF_COMBAT_HITS", "amount": 1, "origin": "SPLICER" }
+    },
+    {
+        "alias": "x89_bacterial_weapon_omega",
+        "mode": "AUTO",
+        "combat": "GROUND",
+        "grantedBy": [{ "type": "TECH", "alias": "x89c4" }],
+        "effect": { "type": "HIT_MULTIPLIER", "amount": 2, "scopes": ["GROUND_COMBAT_ROUNDS", "BOMBARDMENT"] }
+    },
+    {
+        "alias": "valkyrie_particle_weave",
+        "mode": "AUTO",
+        "combat": "GROUND",
+        "grantedBy": [{ "type": "TECH", "alias": "vpw" }],
+        "effect": { "type": "HIT_REPRISAL", "amount": 1 }
+    },
+    {
+        "alias": "sardakk_mech",
+        "mode": "AUTO",
+        "combat": "GROUND",
+        "grantedBy": [{ "type": "UNIT", "alias": "sardakk_mech" }],
+        "conditions": ["ARTICLES_OF_WAR_NOT_IN_PLAY", "MECH_IN_FORCE"],
+        "effect": { "type": "SUSTAIN_RETALIATION", "amount": 1, "triggerTags": ["MECH"], "groundVolleys": true }
+    },
+    {
+        "alias": "magen_defense_grid",
+        "mode": "AUTO",
+        "combat": "GROUND",
+        "openersOnly": true,
+        "grantedBy": [
+            { "type": "TECH", "alias": "md" },
+            { "type": "TECH", "alias": "md_c1" }
+        ],
+        "conditions": ["OWN_STRUCTURE_ON_PLANET"],
+        "effect": { "type": "START_OF_COMBAT_HITS", "amount": 1, "origin": "MAGEN_OMEGA" }
+    },
+    {
+        "alias": "ruthless",
+        "mode": "AUTO",
+        "combat": "GROUND",
+        "openersOnly": true,
+        "grantedBy": [{ "type": "ABILITY", "alias": "ruthless" }],
+        "conditions": ["OPPONENT_EXHAUSTED_THE_PLANET"],
+        "effect": { "type": "START_OF_COMBAT_HITS", "amount": 1, "origin": "RUTHLESS" }
+    },
+    {
+        "alias": "ambush",
+        "mode": "AUTO",
+        "combat": "ANY",
+        "grantedBy": [{ "type": "ABILITY", "alias": "ambush" }],
+        "effect": { "type": "AMBUSH" }
+    },
+    {
+        "alias": "reroll_volley_misses",
+        "mode": "AUTO",
+        "combat": "ANY",
+        "grantedBy": [
+            { "type": "LEADER_UNLOCKED", "alias": "jolnarcommander" },
+            { "type": "TECH", "alias": "tf-tacticalbrilliance" }
+        ],
+        "effect": { "type": "REROLL_VOLLEY_MISSES" }
+    },
+    {
+        "alias": "graviton_laser_system",
+        "mode": "SWITCH",
+        "combat": "SPACE",
+        "openersOnly": true,
+        "grantedBy": [{ "type": "TECH_READY", "alias": "gls" }],
+        "conditions": ["GRAVITON_UNUSED", "NO_JUSTICAR_RAIL"],
+        "effect": { "type": "GRAVITON" },
+        "toggle": {
+            "token": "g",
+            "fallbackName": "Graviton Laser System",
+            "description": "Your Space Cannon hits must be assigned to non-fighter ships first"
+        }
+    },
+    {
+        "alias": "direct_hit",
+        "mode": "SWITCH",
+        "combat": "SPACE",
+        "grantedBy": [{ "type": "ACTION_CARD", "alias": "dh1" }],
+        "effect": { "type": "DIRECT_HIT", "amountFrom": "HELD_COPIES" },
+        "toggle": {
+            "token": "e.dh",
+            "fallbackName": "Direct Hit",
+            "showCopies": true,
+            "description": "Destroys an enemy ship each time one sustains, while copies last"
+        }
+    },
+    {
+        "alias": "shields_holding",
+        "mode": "SWITCH",
+        "combat": "SPACE",
+        "grantedBy": [{ "type": "ACTION_CARD", "alias": "sh1" }],
+        "effect": { "type": "SHIELDS_HOLDING", "amountFrom": "HELD_COPIES" },
+        "toggle": {
+            "token": "e.sh",
+            "fallbackName": "Shields Holding",
+            "showCopies": true,
+            "description": "Cancels up to 2 hits against you per copy, spent on the first hits taken"
+        }
+    },
+    {
+        "alias": "emergency_repairs",
+        "mode": "SWITCH",
+        "combat": "ANY",
+        "grantedBy": [{ "type": "ACTION_CARD", "alias": "emergency" }],
+        "effect": { "type": "EMERGENCY_REPAIRS" },
+        "toggle": {
+            "token": "e.er",
+            "fallbackName": "Emergency Repairs",
+            "description": "Repairs all your damaged ships at the first moment any are damaged",
+            "groundDescription": "Repairs all your damaged units at the first moment any are damaged"
+        }
+    },
+    {
+        "alias": "reflective_shielding",
+        "mode": "SWITCH",
+        "combat": "SPACE",
+        "grantedBy": [{ "type": "ACTION_CARD", "alias": "reflective" }],
+        "effect": { "type": "SUSTAIN_RETALIATION", "amount": 2, "maxUses": 1 },
+        "toggle": {
+            "token": "e.rs",
+            "fallbackName": "Reflective Shielding",
+            "description": "Your first sustain this combat returns 2 hits at your opponent"
+        }
+    },
+    {
+        "alias": "courageous_to_the_end",
+        "mode": "SWITCH",
+        "combat": "SPACE",
+        "grantedBy": [{ "type": "ACTION_CARD", "alias": "courageous" }],
+        "effect": { "type": "COURAGEOUS_TO_THE_END" },
+        "toggle": {
+            "token": "e.cte",
+            "fallbackName": "Courageous to the End",
+            "description": "Your first ship lost rolls 2 dice at its combat value; each hit destroys a ship"
+        }
+    },
+    {
+        "alias": "war_funding",
+        "mode": "SWITCH",
+        "combat": "SPACE",
+        "grantedBy": [{ "type": "PROMISSORY", "alias": "war_funding" }],
+        "effect": { "type": "WAR_FUNDING" },
+        "toggle": {
+            "token": "e.wf",
+            "fallbackName": "War Funding",
+            "description": "Round 1: rerolls all their dice if they beat the odds, plus your misses"
+        }
+    },
+    {
+        "alias": "munitions_reserves",
+        "mode": "SWITCH",
+        "combat": "SPACE",
+        "grantedBy": [{ "type": "ABILITY", "alias": "munitions" }],
+        "effect": { "type": "SELF_REROLL", "amountFrom": "HALF_TRADE_GOODS" },
+        "toggle": {
+            "token": "e.mr",
+            "fallbackName": "Munitions Reserves",
+            "description": "Spends 2 trade goods per round to reroll your missed dice, starting round 1"
+        }
+    },
+    {
+        "alias": "impulse_core",
+        "mode": "SWITCH",
+        "combat": "SPACE",
+        "openersOnly": true,
+        "grantedBy": [{ "type": "TECH", "alias": "ic" }],
+        "effect": { "type": "IMPULSE_CORE" },
+        "toggle": {
+            "token": "e.ic",
+            "fallbackName": "Impulse Core",
+            "description": "Sacrifices your cheapest Sustain Damage ship at combat start for 1 hit"
+        }
+    },
+    {
+        "alias": "devotion",
+        "mode": "SWITCH",
+        "combat": "SPACE",
+        "grantedBy": [{ "type": "ABILITY", "alias": "devotion" }],
+        "effect": { "type": "DEVOTION" },
+        "toggle": {
+            "token": "e.dev",
+            "fallbackName": "Devotion",
+            "description": "Ends each round by sacrificing your cheapest cruiser or destroyer for 1 hit"
+        }
+    },
+    {
+        "alias": "titans_agent",
+        "mode": "SWITCH",
+        "combat": "ANY",
+        "grantedBy": [{ "type": "LEADER_READY", "alias": "titansagent" }],
+        "effect": { "type": "HIT_CANCEL", "amount": 1 },
+        "toggle": {
+            "token": "e.ta",
+            "fallbackName": "Titans Agent",
+            "description": "Exhausts your agent to cancel 1 hit produced against you"
+        }
+    },
+    {
+        "alias": "avoid_direct_hit",
+        "mode": "SWITCH",
+        "combat": "SPACE",
+        "effect": { "type": "AVOID_DIRECT_HIT" },
+        "toggle": {
+            "token": "e.norisk",
+            "fallbackName": "Don't risk Direct Hit",
+            "description": "Ships that Direct Hit could destroy stop sustaining while your opponent might hold a copy"
+        }
+    },
+    {
+        "alias": "fire_team",
+        "mode": "SWITCH",
+        "combat": "GROUND",
+        "grantedBy": [{ "type": "ACTION_CARD", "alias": "fire_team" }],
+        "effect": { "type": "SELF_REROLL", "amount": 1 },
+        "toggle": {
+            "token": "e.ft",
+            "fallbackName": "Fire Team",
+            "showCopies": true,
+            "description": "Rerolls your missed ground combat dice once"
+        }
+    },
+    {
+        "alias": "blitz",
+        "mode": "SWITCH",
+        "combat": "GROUND",
+        "openersOnly": true,
+        "role": "ATTACKER",
+        "grantedBy": [{ "type": "ACTION_CARD", "alias": "blitz" }],
+        "effect": { "type": "BLITZ" },
+        "toggle": {
+            "token": "e.blitz",
+            "fallbackName": "Blitz",
+            "description": "Your non-fighter ships without Bombardment bombard at 6 for this invasion"
+        }
+    },
+    {
+        "alias": "disable",
+        "mode": "SWITCH",
+        "combat": "GROUND",
+        "openersOnly": true,
+        "role": "ATTACKER",
+        "grantedBy": [{ "type": "ACTION_CARD", "alias": "disable" }],
+        "effect": { "type": "DISABLE" },
+        "toggle": {
+            "token": "e.disable",
+            "fallbackName": "Disable",
+            "description": "Their PDS lose Planetary Shield and Space Cannon for this invasion"
+        }
+    },
+    {
+        "alias": "maneuvering_jets",
+        "mode": "SWITCH",
+        "combat": "GROUND",
+        "openersOnly": true,
+        "role": "ATTACKER",
+        "grantedBy": [{ "type": "ACTION_CARD", "alias": "mjets1" }],
+        "effect": { "type": "VOLLEY_HIT_CANCEL", "amount": 1, "phase": "SPACE_CANNON_DEFENSE" },
+        "toggle": {
+            "token": "e.mjets",
+            "fallbackName": "Maneuvering Jets",
+            "description": "Cancels 1 Space Cannon Defense hit against your landing force"
+        }
+    },
+    {
+        "alias": "bunker",
+        "mode": "SWITCH",
+        "combat": "GROUND",
+        "openersOnly": true,
+        "role": "DEFENDER",
+        "grantedBy": [{ "type": "ACTION_CARD", "alias": "bunker" }],
+        "effect": { "type": "COMBAT_MODIFIER", "modifier": "minus4_bombard" },
+        "toggle": {
+            "token": "e.bunker",
+            "fallbackName": "Bunker",
+            "description": "-4 to each Bombardment roll against your planet"
+        }
+    },
+    {
+        "alias": "tf_proxima_targeting",
+        "mode": "SWITCH",
+        "combat": "GROUND",
+        "openersOnly": true,
+        "role": "DEFENDER",
+        "grantedBy": [{ "type": "TECH", "alias": "tf-proxima" }],
+        "effect": { "type": "VOLLEY_HIT_CANCEL", "amount": 1, "phase": "BOMBARDMENT" },
+        "toggle": {
+            "token": "e.proxima",
+            "fallbackName": "Proxima Targeting VI",
+            "description": "Cancels {amount} Bombardment hits against your ground forces",
+            "descriptionForOne": "Cancels 1 Bombardment hit against your ground forces"
+        }
+    },
+    {
+        "alias": "proxima_targeting",
+        "mode": "SWITCH",
+        "combat": "GROUND",
+        "openersOnly": true,
+        "role": "DEFENDER",
+        "grantedBy": [{ "type": "TECH", "alias": "proxima" }],
+        "effect": { "type": "VOLLEY_HIT_CANCEL", "amountFrom": "GALVANIZED_ON_PLANET", "phase": "BOMBARDMENT" },
+        "toggle": {
+            "token": "e.proxima",
+            "fallbackName": "Proxima Targeting VI",
+            "description": "Cancels {amount} Bombardment hits against your ground forces",
+            "descriptionForOne": "Cancels 1 Bombardment hit against your ground forces"
+        }
+    }
+]

@@ -8,9 +8,6 @@ import ti4.game.Game;
 import ti4.game.Planet;
 import ti4.game.Player;
 import ti4.game.Tile;
-import ti4.helpers.ButtonHelper;
-import ti4.helpers.FoWHelper;
-import ti4.helpers.Units.UnitType;
 import ti4.model.UnitModel;
 import ti4.service.combat.CombatRollType;
 
@@ -19,22 +16,7 @@ public final class SimEffectDetector {
 
     public static List<SimEffect> detectAutoEffects(
             Game game, Tile tile, Player player, Map<UnitModel, Integer> composition, boolean openersIncluded) {
-        List<SimEffect> effects = new ArrayList<>();
-        if (player.hasTech("da")) {
-            effects.add(new SimEffect.DuraniumArmor());
-        }
-        if (player.hasTech("nes")) {
-            effects.add(new SimEffect.NonEuclidean());
-        }
-        if (openersIncluded) {
-            if (player.hasTech("asc") && assaultCannonCompositionGate(game, player, composition)) {
-                effects.add(new SimEffect.AssaultCannon());
-            }
-            if (player.hasTech("ds") && FoWHelper.doesTileHaveWHs(game, tile.getPosition())) {
-                effects.add(new SimEffect.StartOfCombatHits(1, false));
-            }
-        }
-        return effects;
+        return SimEffectCatalog.autoEffects(SimEffectContext.space(game, tile, player, composition, openersIncluded));
     }
 
     public static List<SimEffect> detectGroundAutoEffects(
@@ -44,69 +26,14 @@ public final class SimEffectDetector {
             Player opponent,
             Map<UnitModel, Integer> composition,
             boolean openersIncluded) {
-        List<SimEffect> effects = new ArrayList<>();
-        if (player.hasTech("da")) {
-            effects.add(new SimEffect.DuraniumArmor());
-        }
-        if (player.hasTech("nes")) {
-            effects.add(new SimEffect.NonEuclidean());
-        }
-        if (player.hasTech("x89c4")) {
-            effects.add(new SimEffect.HitMultiplier(
-                    2, SimEffect.HitMultiplier.GROUND_COMBAT_ROUNDS | SimEffect.HitMultiplier.BOMBARDMENT));
-        }
-        if (player.hasTech("vpw")) {
-            effects.add(new SimEffect.HitReprisal(1));
-        }
-        if (player.hasUnit("sardakk_mech")
-                && !ButtonHelper.isLawInPlay(game, "articles_war")
-                && compositionHasMech(composition)) {
-            effects.add(new SimEffect.SustainRetaliation(1, Integer.MAX_VALUE, SimUnitTags.MECH, true));
-        }
-        if (openersIncluded) {
-            if ((player.hasTech("md") || player.hasTech("md_c1"))
-                    && (planet.getUnitCount(UnitType.Spacedock, player.getColor()) > 0
-                            || planet.getUnitCount(UnitType.Pds, player.getColor()) > 0)) {
-                effects.add(new SimEffect.StartOfCombatHits(1, false, SimEffect.StartOfCombatHits.Origin.MAGEN_OMEGA));
-            }
-            if (player.hasAbility("ruthless") && opponent.getExhaustedPlanets().contains(planet.getName())) {
-                effects.add(new SimEffect.StartOfCombatHits(1, false, SimEffect.StartOfCombatHits.Origin.RUTHLESS));
-            }
-        }
-        return effects;
-    }
-
-    private static boolean compositionHasMech(Map<UnitModel, Integer> composition) {
-        return composition.keySet().stream().anyMatch(unit -> "mech".equalsIgnoreCase(unit.getBaseType()));
-    }
-
-    private static boolean assaultCannonCompositionGate(Game game, Player player, Map<UnitModel, Integer> composition) {
-        int nonFighterShips = 0;
-        for (Map.Entry<UnitModel, Integer> entry : composition.entrySet()) {
-            UnitModel unit = entry.getKey();
-            if ("nekro_flagship".equals(unit.getId()) || "sigma_nekro_flagship_2".equals(unit.getId())) {
-                return true;
-            }
-            if (countsAsNonFighterShip(game, player, unit)) {
-                nonFighterShips += entry.getValue();
-            }
-        }
-        return nonFighterShips >= 3;
-    }
-
-    private static boolean countsAsNonFighterShip(Game game, Player player, UnitModel unit) {
-        if (unit.getIsShip() && !unit.getAsyncId().contains("ff")) {
-            return true;
-        }
-        return "mech".equalsIgnoreCase(unit.getBaseType())
-                && player.hasUnit("naaz_mech_space")
-                && !player.hasUnit("naaz_voltron")
-                && "action".equalsIgnoreCase(game.getPhaseOfGame());
+        return SimEffectCatalog.autoEffects(
+                SimEffectContext.ground(game, planet, player, opponent, composition, openersIncluded));
     }
 
     public static SimVolleySpec ambushVolleySpec(
             Player player, Map<UnitModel, Integer> composition, boolean targetsAttacker) {
-        if (!player.hasAbility("ambush")) {
+        SimEffectContext context = SimEffectContext.space(player.getGame(), null, player, composition, true);
+        if (!SimEffectCatalog.autoGrants(SimEffectType.AMBUSH, context)) {
             return null;
         }
         List<SimVolleyGroup> groups = new ArrayList<>();
@@ -150,7 +77,7 @@ public final class SimEffectDetector {
     }
 
     public static boolean rerollsVolleyMisses(Game game, Player player) {
-        return game.playerHasLeaderUnlockedOrAlliance(player, "jolnarcommander")
-                || player.hasTech("tf-tacticalbrilliance");
+        return SimEffectCatalog.autoGrants(
+                SimEffectType.REROLL_VOLLEY_MISSES, SimEffectContext.space(game, null, player, Map.of(), true));
     }
 }

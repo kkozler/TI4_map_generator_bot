@@ -58,6 +58,33 @@ on-sustain triggers) for effects that are not flat modifiers: Direct Hit, Shield
 Duranium Armor, Non-Euclidean Shielding, Assault Cannon and the rest listed in
 `ti4battle-parity.md`.
 
+### Component effects (`data/sim_effects`)
+
+`data/sim_effects/*.json` says which component gives which simulator effect, for every effect a
+dice modifier cannot express. `SimEffectCatalog` loads it in file order. Each entry has:
+
+- `mode`: `AUTO` applies whenever the board grants it; `SWITCH` becomes a switch on the Odds tab;
+- `combat` (`SPACE`, `GROUND`, `ANY`), `openersOnly`, and `role` for switches that need the side to
+  attack or defend;
+- `grantedBy`: any of a tech, ready tech, ability, unit, unlocked or ready leader, action card or
+  promissory note. An entry with no grant is a tactic, such as not risking Direct Hit;
+- `conditions`: named checks from the closed `SimEffectCondition` enum, such as
+  `WORMHOLE_IN_SYSTEM` or `ASSAULT_CANNON_FLEET`;
+- `effect`: a `SimEffectType` and its parameters. The amount is fixed or comes from
+  `SimEffectAmount` (copies held, half the trade goods, galvanized units on the planet), and a
+  switch whose amount comes to 0 is not offered;
+- `toggle` (switches only): the token, a fallback name and the description. The label is the
+  granting component's name, and the switch's kind follows from the grant type.
+
+An action card grant names one alias and matches every held card with that card's name, so
+variant and homebrew decks match. Entries that share a token are alternatives; the first one
+offered wins, as with the two Proxima Targeting techs. Adding a component whose effect type
+exists is a data edit. A new effect type, condition or amount source is Java:
+`SimEffectType`, `SimEffectCondition`, `SimEffectAmount` and the simulator hook behind it.
+
+Auto entries may only use grants the board answers (tech, ability, unit, unlocked leader).
+`SimEffectCatalogTest` checks every entry is well formed, names components that exist, and builds.
+
 ### State mapping
 
 The mapper calls the methods the real roll path calls, so the sim cannot silently diverge from
@@ -94,8 +121,9 @@ shooters and profiles.
 
 Each side gets one list (`WhatIfToggles.availableToggles` over a `SwitchSource`), filtered to the
 combat scope and to whether the side attacks: temporary combat modifiers from action cards,
-techs, leaders and promissory notes, plus bespoke effects (Direct Hit, Shields Holding, Graviton,
-Blitz, Disable, Bunker and the rest). The UI never computes availability itself.
+techs, leaders and promissory notes, plus the `SWITCH` entries of `data/sim_effects` (Direct Hit,
+Shields Holding, Graviton, Blitz, Disable, Bunker and the rest). The UI never computes availability
+itself.
 
 `SwitchSource.catalog` answers what the game's components allow, never what anyone holds:
 
@@ -249,6 +277,7 @@ without retries.
 | Shared random numbers for the no-switch baseline | The before/after difference reflects the switches, not sampling noise |
 | Fog of War refused | What a scenario may read of other players is not settled in fog |
 | Keep the ti4calc links in the dossier | Spectators cannot call the endpoints |
+| Component-to-effect mapping in `data/sim_effects`; conditions, amounts and effect types in Java enums | A component with a known effect is a data edit; the condition and effect vocabulary stays closed and type-checked rather than strings resolved by a growing switch |
 
 ## Open questions
 

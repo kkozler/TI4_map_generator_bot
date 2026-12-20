@@ -35,7 +35,7 @@ Fit:
 Switch availability follows `SwitchSource.catalog`: an agent is offered to either side when any
 seated player has it; other leaders only to their own faction. The catalogue turns leaders into
 switches only through temporary `DIE_MOD` combat-round modifiers (`WhatIfToggles.isToggleable`),
-and no official leader has one, so the Titans agent's bespoke provider is the only official
+and no official leader has one, so the Titans agent's switch is the only official
 leader switch.
 
 ## Agents
@@ -44,7 +44,7 @@ leader switch.
 | --- | --- | --- | --- | --- |
 | Viscount Unlenn (Letnev, `letnevagent`) | At the start of a space combat round, 1 ship rolls 1 extra die that round | Modelled, "Barony Agent" (round 1, highest-hit ship) | `data-unreachable`: `letnev_agent` extrarolls `_best_` (`combat_modifiers.json:484`) is CONDITIONAL on stored value `letnevagent` (`CombatModHelper.java:671-675`), set only by the agent button flow (`NextRollAgent.java:17`) | `bespoke` (small): the sim has no first-round-only extra die (`SimUnitGroup` carries one `extraDice` for every round), so setting the stored value (`state`) would grant the die every round |
 | Evelyn DeLouis (Sol, `solagent`) | At the start of a ground combat round, 1 ground force rolls 1 extra die that round | Modelled, "Sol agent" (round 1, first ground force found) | `data-unreachable`: `sol_agent` extrarolls `_best_` (`combat_modifiers.json:516`) is CONDITIONAL on stored value `solagent` (`CombatModHelper.java:658-662`), set only by the button flow | `bespoke` (small): same first-round extra die as the Letnev agent; one change covers both |
-| Tellurian (Titans, `titansagent`) | Cancel 1 hit before it is assigned | Modelled, "Titans agent" (`soakHits`, any step) | `switch` `e.ta`, `SimEffect.HitCancel(1)` (`WhatIfToggles.java:537-548`), space and ground; spent only on combat-round hits (`CombatSimulator.java:1336`) | Extend `HitCancel` to opener volleys (`bespoke`, small) |
+| Tellurian (Titans, `titansagent`) | Cancel 1 hit before it is assigned | Modelled, "Titans agent" (`soakHits`, any step) | `switch` `e.ta`, `HIT_CANCEL` 1 (`data/sim_effects` entry `titans_agent`), space and ground; spent only on combat-round hits (`CombatSimulator.java:1336`) | Extend `HitCancel` to opener volleys (`bespoke`, small) |
 | Brother Milor Ω (Yin, `yinagent`) | When a unit dies in combat, its owner places 2 fighters (ship) or 2 infantry (ground force); combat goes on | Modelled, "Yin agent" (first own death, once) | `none` | `bespoke`: on-death unit injection, shared with the Mentak hero |
 | The Thundarian (Nomad, `nomadagentthundarian`) | After the Roll Dice step, void the hits and roll that round again for both sides | Not modelled | `none` | `bespoke`: one-time round reroll with a "rolled below expectation" trigger, like War Funding |
 | Dame Briar (Last Bastion, `bastionagent`) | When a unit dies, galvanize another of that player's units in the system | Modelled, "Last Bastion agent" (highest-worth unit) | `none` | `bespoke`: on-death galvanize; galvanized units must gain their extra die mid-combat |
@@ -59,7 +59,7 @@ leader switch.
 | Leader | Combat effect | ti4calc | Bot engine | Fit |
 | --- | --- | --- | --- | --- |
 | Trrakan Aun Zulok (Argent, `argentcommander`) | 1 unit rolls 1 extra die on each unit-ability roll (space cannon, AFB, bombardment) | Modelled, "Argent Flight Commander" | `auto` when unlocked: four ALWAYS extrarolls `_best_` mods (`combat_modifiers.json:548, 702, 720, 738`) | Already `data`; a "what if unlocked" switch is `state` |
-| Agnlan Oln / Ta Zern (Jol-Nar, `jolnarcommander`) | Reroll any unit-ability dice (not combat rolls) | Modelled, "Jol-Nar commander" (reroll on space cannon, AFB, bombardment) | `auto` when unlocked: volley misses reroll (`SimEffectDetector.java:152-155`) | `state` for a "what if unlocked" switch |
+| Agnlan Oln / Ta Zern (Jol-Nar, `jolnarcommander`) | Reroll any unit-ability dice (not combat rolls) | Modelled, "Jol-Nar commander" (reroll on space cannon, AFB, bombardment) | `auto` when unlocked: volley misses reroll (`data/sim_effects` entry `reroll_volley_misses`) | `state` for a "what if unlocked" switch |
 | 2RAM (L1Z1X, `l1z1xcommander`) | PLANETARY SHIELD does not stop your BOMBARDMENT | Modelled, "L1z1x commander" | `auto` when unlocked (`SimInvasionSelectionHelper.java:46`) | `state` for a "what if unlocked" switch |
 | Rickar Rickani (Winnu, `winnucommander`) | +2 to combat rolls in Mecatol Rex, the home system and legendary-planet systems | Modelled, "Winnu commander" (unconditional once ticked) | `auto` when unlocked and the system qualifies: `plus_2_mr_legendary_home_conditional` (`combat_modifiers.json:1298`) | `state` for a "what if unlocked" switch |
 | Aroz Hollow (Obsidian, `obsidiancommander`) | +1 to combat rolls in The Fracture | Modelled, "Obsidian Commander" (unconditional once ticked) | `auto` when unlocked and in The Fracture: `plus1_fracture_all` (`combat_modifiers.json:949`) | `state` for a "what if unlocked" switch |

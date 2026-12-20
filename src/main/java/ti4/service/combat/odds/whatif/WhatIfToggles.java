@@ -8,11 +8,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Supplier;
 import ti4.game.Game;
 import ti4.game.Player;
 import ti4.game.Tile;
 import ti4.helpers.Constants;
+import ti4.model.AbilityModel;
 import ti4.model.ActionCardModel;
 import ti4.model.CombatModifierModel;
 import ti4.model.CombatModifierRelatedModel;
@@ -21,11 +21,15 @@ import ti4.model.Mapper;
 import ti4.model.NamedCombatModifierModel;
 import ti4.model.PromissoryNoteModel;
 import ti4.model.TechnologyModel;
+import ti4.model.UnitModel;
 import ti4.service.combat.CombatRollType;
 import ti4.service.combat.sim.CombatSimStateMapper;
 import ti4.service.combat.sim.SimEffect;
+import ti4.service.combat.sim.SimEffectCatalog;
+import ti4.service.combat.sim.SimEffectContext;
+import ti4.service.combat.sim.SimEffectEntry;
+import ti4.service.combat.sim.SimEffectType;
 import ti4.service.combat.sim.SimHypotheticals;
-import ti4.service.combat.sim.SimPhase;
 import ti4.service.combat.sim.SustainPolicy;
 
 public final class WhatIfToggles {
@@ -40,26 +44,6 @@ public final class WhatIfToggles {
     static final int MAX_OPTIONS = 25;
 
     private static final int MAX_TEXT_LENGTH = 100;
-
-    private static final String DIRECT_HIT_NAME = "Direct Hit";
-
-    private static final String SHIELDS_HOLDING_NAME = "Shields Holding";
-    private static final String EMERGENCY_REPAIRS_NAME = "Emergency Repairs";
-    private static final String REFLECTIVE_SHIELDING_NAME = "Reflective Shielding";
-    private static final String COURAGEOUS_NAME = "Courageous to the End";
-    private static final String FIRE_TEAM_NAME = "Fire Team";
-    private static final String BLITZ_NAME = "Blitz";
-    private static final String DISABLE_NAME = "Disable";
-    private static final String MANEUVERING_JETS_NAME = "Maneuvering Jets";
-    private static final String BUNKER_ALIAS = "bunker";
-
-    private static final String WAR_FUNDING_PN = "war_funding";
-
-    private static final String TITANS_AGENT_ID = "titansagent";
-
-    private static final String PROXIMA_TECH_ALIAS = "proxima";
-
-    private static final String TF_PROXIMA_TECH_ALIAS = "tf-proxima";
 
     private WhatIfToggles() {}
 
@@ -116,55 +100,6 @@ public final class WhatIfToggles {
         }
     }
 
-    @FunctionalInterface
-    interface ToggleAvailability {
-        boolean offered(Game game, Tile tile, SwitchSource side, CombatScope scope);
-    }
-
-    @FunctionalInterface
-    interface ToggleFactory {
-        ToggleOption create(Game game, Tile tile, SwitchSource side, CombatScope scope);
-    }
-
-    record BespokeToggleProvider(
-            String token, Supplier<String> droppedLabel, ToggleAvailability availability, ToggleFactory factory) {}
-
-    private static final List<BespokeToggleProvider> BESPOKE_PROVIDERS = List.of(
-            gravitonProvider(),
-            directHitProvider(),
-            shieldsHoldingProvider(),
-            emergencyRepairsProvider(),
-            heldCardEffectProvider(
-                    "e.rs",
-                    REFLECTIVE_SHIELDING_NAME,
-                    "Your first sustain this combat returns 2 hits at your opponent",
-                    new SimEffect.SustainRetaliation(2, 1, 0)),
-            heldCardEffectProvider(
-                    "e.cte",
-                    COURAGEOUS_NAME,
-                    "Your first ship lost rolls 2 dice at its combat value; each hit destroys a ship",
-                    new SimEffect.CourageousToTheEnd()),
-            warFundingProvider(),
-            munitionsProvider(),
-            impulseCoreProvider(),
-            devotionProvider(),
-            titansAgentProvider(),
-            noRiskProvider(),
-            fireTeamProvider(),
-            invasionFlagProvider(
-                    "e.blitz",
-                    BLITZ_NAME,
-                    "Your non-fighter ships without Bombardment bombard at 6 for this invasion",
-                    Contribution.InvasionOption.BLITZ),
-            invasionFlagProvider(
-                    "e.disable",
-                    DISABLE_NAME,
-                    "Their PDS lose Planetary Shield and Space Cannon for this invasion",
-                    Contribution.InvasionOption.DISABLE),
-            maneuveringJetsProvider(),
-            bunkerProvider(),
-            proximaProvider());
-
     public static List<ToggleOption> availableToggles(Game game, Tile tile, Player requester, boolean openersIncluded) {
         return availableToggles(game, tile, requester, CombatScope.space(openersIncluded));
     }
@@ -190,12 +125,7 @@ public final class WhatIfToggles {
 
     static List<ToggleOption> availableTogglesWithBespoke(
             Game game, Tile tile, SwitchSource side, CombatScope scope, Collection<CombatModifierModel> universe) {
-        List<ToggleOption> bespoke = new ArrayList<>();
-        for (BespokeToggleProvider provider : BESPOKE_PROVIDERS) {
-            if (provider.availability().offered(game, tile, side, scope)) {
-                bespoke.add(provider.factory().create(game, tile, side, scope));
-            }
-        }
+        List<ToggleOption> bespoke = catalogOptions(game, tile, side, scope);
         bespoke.sort(Comparator.comparing(ToggleOption::token));
         int cap = side.optionCap() == Integer.MAX_VALUE ? Integer.MAX_VALUE : side.optionCap() - bespoke.size();
         List<ToggleOption> options = modifierOptions(tile, side, scope, universe, cap);
@@ -398,330 +328,147 @@ public final class WhatIfToggles {
         };
     }
 
-    private static BespokeToggleProvider gravitonProvider() {
-        return new BespokeToggleProvider(
-                GRAVITON_TOKEN,
-                WhatIfToggles::gravitonName,
-                (game, tile, side, scope) -> !scope.isGround()
-                        && scope.openersIncluded()
-                        && side.techReady(GRAVITON_TECH_ALIAS)
-                        && game.getStoredValue(side.player().getFaction() + "graviton")
-                                .isEmpty()
-                        && !side.player().ownsUnit("tf-justicerrail"),
-                (game, tile, side, scope) -> new ToggleOption(
-                        GRAVITON_TOKEN,
-                        clamp(gravitonName()),
-                        ToggleKind.TECHNOLOGY,
-                        "Your Space Cannon hits must be assigned to non-fighter ships first",
-                        new Contribution.Graviton()));
-    }
-
-    private static BespokeToggleProvider directHitProvider() {
-        return new BespokeToggleProvider(
-                "e.dh",
-                () -> DIRECT_HIT_NAME,
-                (game, tile, side, scope) -> !scope.isGround() && heldCombatCardCount(side, DIRECT_HIT_NAME) > 0,
-                (game, tile, side, scope) -> {
-                    int count = heldCombatCardCount(side, DIRECT_HIT_NAME);
-                    return new ToggleOption(
-                            "e.dh",
-                            clamp(DIRECT_HIT_NAME + " ×" + count),
-                            ToggleKind.ACTION_CARD,
-                            "Destroys an enemy ship each time one sustains, while copies last",
-                            new Contribution.Effect(new SimEffect.DirectHit(count)));
-                });
-    }
-
-    private static BespokeToggleProvider shieldsHoldingProvider() {
-        return new BespokeToggleProvider(
-                "e.sh",
-                () -> SHIELDS_HOLDING_NAME,
-                (game, tile, side, scope) -> !scope.isGround() && heldCombatCardCount(side, SHIELDS_HOLDING_NAME) > 0,
-                (game, tile, side, scope) -> {
-                    int count = heldCombatCardCount(side, SHIELDS_HOLDING_NAME);
-                    return new ToggleOption(
-                            "e.sh",
-                            clamp(SHIELDS_HOLDING_NAME + " ×" + count),
-                            ToggleKind.ACTION_CARD,
-                            "Cancels up to 2 hits against you per copy, spent on the first hits taken",
-                            new Contribution.Effect(new SimEffect.ShieldsHolding(count)));
-                });
-    }
-
-    private static BespokeToggleProvider heldCardEffectProvider(
-            String token, String cardName, String description, SimEffect effect) {
-        return new BespokeToggleProvider(
-                token,
-                () -> cardName,
-                (game, tile, side, scope) -> !scope.isGround() && heldCombatCardCount(side, cardName) > 0,
-                (game, tile, side, scope) -> new ToggleOption(
-                        token,
-                        clamp(cardName),
-                        ToggleKind.ACTION_CARD,
-                        clamp(description),
-                        new Contribution.Effect(effect)));
-    }
-
-    private static BespokeToggleProvider emergencyRepairsProvider() {
-        return new BespokeToggleProvider(
-                "e.er",
-                () -> EMERGENCY_REPAIRS_NAME,
-                (game, tile, side, scope) -> heldCombatCardCount(side, EMERGENCY_REPAIRS_NAME) > 0,
-                (game, tile, side, scope) -> new ToggleOption(
-                        "e.er",
-                        clamp(EMERGENCY_REPAIRS_NAME),
-                        ToggleKind.ACTION_CARD,
-                        scope.isGround()
-                                ? "Repairs all your damaged units at the first moment any are damaged"
-                                : "Repairs all your damaged ships at the first moment any are damaged",
-                        new Contribution.Effect(new SimEffect.EmergencyRepairs())));
-    }
-
-    private static BespokeToggleProvider warFundingProvider() {
-        return new BespokeToggleProvider(
-                "e.wf",
-                () -> promissoryName(WAR_FUNDING_PN, "War Funding"),
-                (game, tile, side, scope) -> !scope.isGround() && side.holdsPromissory(WAR_FUNDING_PN),
-                (game, tile, side, scope) -> new ToggleOption(
-                        "e.wf",
-                        clamp(promissoryName(WAR_FUNDING_PN, "War Funding")),
-                        ToggleKind.PROMISSORY_NOTE,
-                        "Round 1: rerolls all their dice if they beat the odds, plus your misses",
-                        new Contribution.Effect(new SimEffect.WarFunding())));
-    }
-
-    private static BespokeToggleProvider munitionsProvider() {
-        return new BespokeToggleProvider(
-                "e.mr",
-                () -> "Munitions Reserves",
-                (game, tile, side, scope) -> !scope.isGround()
-                        && side.player().hasAbility("munitions")
-                        && side.player().getTg() >= 2,
-                (game, tile, side, scope) -> new ToggleOption(
-                        "e.mr",
-                        "Munitions Reserves",
-                        ToggleKind.FACTION_ABILITY,
-                        "Spends 2 trade goods per round to reroll your missed dice, starting round 1",
-                        new Contribution.Effect(
-                                new SimEffect.SelfReroll(side.player().getTg() / 2))));
-    }
-
-    private static BespokeToggleProvider impulseCoreProvider() {
-        return new BespokeToggleProvider(
-                "e.ic",
-                () -> techName("ic", "Impulse Core"),
-                (game, tile, side, scope) -> !scope.isGround()
-                        && scope.openersIncluded()
-                        && side.player().hasTech("ic"),
-                (game, tile, side, scope) -> new ToggleOption(
-                        "e.ic",
-                        clamp(techName("ic", "Impulse Core")),
-                        ToggleKind.TECHNOLOGY,
-                        "Sacrifices your cheapest Sustain Damage ship at combat start for 1 hit",
-                        new Contribution.Effect(new SimEffect.ImpulseCore())));
-    }
-
-    private static BespokeToggleProvider devotionProvider() {
-        return new BespokeToggleProvider(
-                "e.dev",
-                () -> "Devotion",
-                (game, tile, side, scope) -> !scope.isGround() && side.player().hasAbility("devotion"),
-                (game, tile, side, scope) -> new ToggleOption(
-                        "e.dev",
-                        "Devotion",
-                        ToggleKind.FACTION_ABILITY,
-                        "Ends each round by sacrificing your cheapest cruiser or destroyer for 1 hit",
-                        new Contribution.Effect(new SimEffect.Devotion())));
-    }
-
-    private static BespokeToggleProvider titansAgentProvider() {
-        return new BespokeToggleProvider(
-                "e.ta",
-                () -> leaderName(TITANS_AGENT_ID, "Titans Agent"),
-                (game, tile, side, scope) -> side.leaderReady(TITANS_AGENT_ID),
-                (game, tile, side, scope) -> new ToggleOption(
-                        "e.ta",
-                        clamp(leaderName(TITANS_AGENT_ID, "Titans Agent")),
-                        ToggleKind.LEADER,
-                        "Exhausts your agent to cancel 1 hit produced against you",
-                        new Contribution.Effect(new SimEffect.HitCancel(1))));
-    }
-
-    private static BespokeToggleProvider noRiskProvider() {
-        return new BespokeToggleProvider(
-                NO_RISK_TOKEN,
-                () -> "Don't risk Direct Hit",
-                (game, tile, side, scope) -> !scope.isGround(),
-                (game, tile, side, scope) -> new ToggleOption(
-                        NO_RISK_TOKEN,
-                        "Don't risk Direct Hit",
-                        ToggleKind.TACTIC,
-                        "Ships that Direct Hit could destroy stop sustaining while your opponent might hold a copy",
-                        new Contribution.Policy(SustainPolicy.AVOID_DIRECT_HIT)));
-    }
-
-    private static BespokeToggleProvider fireTeamProvider() {
-        return new BespokeToggleProvider(
-                "e.ft",
-                () -> FIRE_TEAM_NAME,
-                (game, tile, side, scope) -> scope.isGround() && heldCombatCardCount(side, FIRE_TEAM_NAME) > 0,
-                (game, tile, side, scope) -> {
-                    int count = heldCombatCardCount(side, FIRE_TEAM_NAME);
-                    return new ToggleOption(
-                            "e.ft",
-                            clamp(FIRE_TEAM_NAME + " ×" + count),
-                            ToggleKind.ACTION_CARD,
-                            "Rerolls your missed ground combat dice once",
-                            new Contribution.Effect(new SimEffect.SelfReroll(1)));
-                });
-    }
-
-    private static BespokeToggleProvider invasionFlagProvider(
-            String token, String cardName, String description, Contribution.InvasionOption flag) {
-        return new BespokeToggleProvider(
-                token,
-                () -> cardName,
-                (game, tile, side, scope) -> scope.isGround()
-                        && scope.openersIncluded()
-                        && scope.requesterAttacks()
-                        && heldCombatCardCount(side, cardName) > 0,
-                (game, tile, side, scope) -> new ToggleOption(
-                        token,
-                        clamp(cardName),
-                        ToggleKind.ACTION_CARD,
-                        clamp(description),
-                        new Contribution.InvasionFlag(flag)));
-    }
-
-    private static BespokeToggleProvider maneuveringJetsProvider() {
-        return new BespokeToggleProvider(
-                "e.mjets",
-                () -> MANEUVERING_JETS_NAME,
-                (game, tile, side, scope) -> scope.isGround()
-                        && scope.openersIncluded()
-                        && scope.requesterAttacks()
-                        && heldCombatCardCount(side, MANEUVERING_JETS_NAME) > 0,
-                (game, tile, side, scope) -> new ToggleOption(
-                        "e.mjets",
-                        clamp(MANEUVERING_JETS_NAME),
-                        ToggleKind.ACTION_CARD,
-                        "Cancels 1 Space Cannon Defense hit against your landing force",
-                        new Contribution.Effect(new SimEffect.VolleyHitCancel(1, SimPhase.SPACE_CANNON_DEFENSE))));
-    }
-
-    private static BespokeToggleProvider bunkerProvider() {
-        return new BespokeToggleProvider(
-                "e.bunker",
-                WhatIfToggles::bunkerName,
-                (game, tile, side, scope) -> scope.isGround()
-                        && scope.openersIncluded()
-                        && !scope.requesterAttacks()
-                        && heldCombatCardCount(side, bunkerName()) > 0
-                        && bunkerModifier() != null,
-                (game, tile, side, scope) -> new ToggleOption(
-                        "e.bunker",
-                        clamp(bunkerName()),
-                        ToggleKind.ACTION_CARD,
-                        "-4 to each Bombardment roll against your planet",
-                        new Contribution.Mod(bunkerModifier())));
-    }
-
-    private static NamedCombatModifierModel bunkerModifier() {
-        for (CombatModifierModel modifier : Mapper.getCombatModifiers().values()) {
-            if (!isTemporary(modifier)
-                    || !"DIE_MOD".equals(modifier.getType())
-                    || !Boolean.TRUE.equals(modifier.getApplyToOpponent())
-                    || modifier.getForCombatAbility() != CombatRollType.bombardment) {
-                continue;
-            }
-            for (CombatModifierRelatedModel related : modifier.getRelated()) {
-                if (Constants.AC.equals(related.getType()) && BUNKER_ALIAS.equals(related.getAlias())) {
-                    return new NamedCombatModifierModel(modifier, Mapper.getRelatedName(BUNKER_ALIAS, Constants.AC));
-                }
-            }
+    private static List<ToggleOption> catalogOptions(Game game, Tile tile, SwitchSource side, CombatScope scope) {
+        SimEffectContext context = new SimEffectContext(
+                game,
+                tile,
+                scope.planet(),
+                side.player(),
+                null,
+                Map.of(),
+                scope.isGround(),
+                scope.openersIncluded(),
+                scope.requesterAttacks());
+        Map<String, ToggleOption> byToken = new LinkedHashMap<>();
+        for (SimEffectEntry entry : SimEffectCatalog.switches()) {
+            String token = entry.getToggle().getToken();
+            if (byToken.containsKey(token)) continue;
+            SimEffectCatalog.match(entry, context, grant -> copiesHeld(game, side, grant))
+                    .map(match -> optionOf(match, scope))
+                    .ifPresent(option -> byToken.put(token, option));
         }
-        return null;
+        return new ArrayList<>(byToken.values());
     }
 
-    private static String bunkerName() {
-        ActionCardModel card = Mapper.isValidActionCard(BUNKER_ALIAS) ? Mapper.getActionCard(BUNKER_ALIAS) : null;
-        return card == null ? "Bunker" : card.getName();
+    private static ToggleOption optionOf(SimEffectCatalog.Match match, CombatScope scope) {
+        SimEffectEntry entry = match.entry();
+        SimEffectEntry.Toggle toggle = entry.getToggle();
+        String name = nameOf(entry, match.grant());
+        Contribution contribution = contributionOf(entry, match, name);
+        if (contribution == null) return null;
+        String label = toggle.isShowCopies() ? name + " ×" + match.copies() : name;
+        return new ToggleOption(
+                toggle.getToken(),
+                clamp(label),
+                kindOf(match.grant()),
+                clamp(toggle.descriptionFor(scope.isGround(), match.amount())),
+                contribution);
     }
 
-    private static BespokeToggleProvider proximaProvider() {
-        return new BespokeToggleProvider(
-                "e.proxima",
-                WhatIfToggles::proximaName,
-                (game, tile, side, scope) -> proximaCancelBudget(side.player(), scope) > 0,
-                (game, tile, side, scope) -> {
-                    int budget = proximaCancelBudget(side.player(), scope);
-                    String cancels =
-                            budget == 1 ? "Cancels 1 Bombardment hit" : "Cancels " + budget + " Bombardment hits";
-                    return new ToggleOption(
-                            "e.proxima",
-                            clamp(proximaName()),
-                            ToggleKind.TECHNOLOGY,
-                            clamp(cancels + " against your ground forces"),
-                            new Contribution.Effect(new SimEffect.VolleyHitCancel(budget, SimPhase.BOMBARDMENT)));
-                });
-    }
-
-    private static int proximaCancelBudget(Player requester, CombatScope scope) {
-        if (!scope.isGround() || !scope.openersIncluded() || scope.requesterAttacks()) {
-            return 0;
+    private static Contribution contributionOf(SimEffectEntry entry, SimEffectCatalog.Match match, String name) {
+        SimEffectEntry.Spec spec = entry.getEffect();
+        SimEffectType type = spec.getType();
+        if (type.buildsSimEffect()) {
+            return new Contribution.Effect(type.build(spec, match.amount()));
         }
-        if (requester.hasTech(TF_PROXIMA_TECH_ALIAS)) {
-            return 1;
-        }
-        if (requester.hasTech(PROXIMA_TECH_ALIAS)) {
-            return scope.planet().getGalvanizedUnitCount(requester.getColorID());
-        }
-        return 0;
+        return switch (type) {
+            case GRAVITON -> new Contribution.Graviton();
+            case AVOID_DIRECT_HIT -> new Contribution.Policy(SustainPolicy.AVOID_DIRECT_HIT);
+            case BLITZ -> new Contribution.InvasionFlag(Contribution.InvasionOption.BLITZ);
+            case DISABLE -> new Contribution.InvasionFlag(Contribution.InvasionOption.DISABLE);
+            case COMBAT_MODIFIER -> modifierContribution(spec.getModifier(), match.grant(), name);
+            default -> null;
+        };
     }
 
-    private static int heldCombatCardCount(SwitchSource side, String cardName) {
+    private static Contribution modifierContribution(String modifierAlias, SimEffectEntry.Grant grant, String name) {
+        CombatModifierModel modifier = Mapper.getCombatModifiers().get(modifierAlias);
+        if (modifier == null) return null;
+        String modifierName = grant != null && grant.getType() == SimEffectEntry.GrantType.ACTION_CARD
+                ? Mapper.getRelatedName(grant.getAlias(), Constants.AC)
+                : name;
+        return new Contribution.Mod(new NamedCombatModifierModel(modifier, modifierName));
+    }
+
+    private static int copiesHeld(Game game, SwitchSource side, SimEffectEntry.Grant grant) {
+        String alias = grant.getAlias();
+        return switch (grant.getType()) {
+            case TECH_READY -> side.techReady(alias) ? 1 : 0;
+            case LEADER_READY -> side.leaderReady(alias) ? 1 : 0;
+            case PROMISSORY -> side.holdsPromissory(alias) ? 1 : 0;
+            case ACTION_CARD -> heldActionCardCopies(side, alias);
+            case TECH, ABILITY, UNIT, LEADER_UNLOCKED -> SimEffectCatalog.boardCopies(game, side.player(), grant);
+        };
+    }
+
+    private static int heldActionCardCopies(SwitchSource side, String alias) {
+        ActionCardModel named = Mapper.isValidActionCard(alias) ? Mapper.getActionCard(alias) : null;
+        if (named == null) return 0;
         int count = 0;
-        for (String alias : side.actionCards()) {
-            if (!Mapper.isValidActionCard(alias)) continue;
-            ActionCardModel card = Mapper.getActionCard(alias);
-            if (card != null && cardName.equals(card.getName())) {
+        for (String held : side.actionCards()) {
+            ActionCardModel card = Mapper.isValidActionCard(held) ? Mapper.getActionCard(held) : null;
+            if (card != null && named.getName().equals(card.getName())) {
                 count++;
             }
         }
         return count;
     }
 
-    private static String gravitonName() {
-        TechnologyModel graviton = Mapper.getTech(GRAVITON_TECH_ALIAS);
-        return graviton == null ? GRAVITON_TOKEN : graviton.getName();
+    private static ToggleKind kindOf(SimEffectEntry.Grant grant) {
+        if (grant == null) return ToggleKind.TACTIC;
+        return switch (grant.getType()) {
+            case ACTION_CARD -> ToggleKind.ACTION_CARD;
+            case PROMISSORY -> ToggleKind.PROMISSORY_NOTE;
+            case LEADER_READY, LEADER_UNLOCKED -> ToggleKind.LEADER;
+            case TECH, TECH_READY -> ToggleKind.TECHNOLOGY;
+            case ABILITY -> ToggleKind.FACTION_ABILITY;
+            case UNIT -> ToggleKind.OTHER;
+        };
     }
 
-    private static String proximaName() {
-        return techName(PROXIMA_TECH_ALIAS, "Proxima Targeting VI");
-    }
-
-    private static String techName(String alias, String fallback) {
-        TechnologyModel tech = Mapper.getTech(alias);
-        return tech == null ? fallback : tech.getName();
-    }
-
-    private static String leaderName(String leaderId, String fallback) {
-        LeaderModel leader = Mapper.getLeader(leaderId);
-        return leader == null ? fallback : leader.getName();
-    }
-
-    private static String promissoryName(String pnId, String fallback) {
-        PromissoryNoteModel note = Mapper.getPromissoryNote(pnId);
-        return note == null ? fallback : note.getName();
+    private static String nameOf(SimEffectEntry entry, SimEffectEntry.Grant grant) {
+        String fallback = entry.getToggle().getFallbackName();
+        if (grant == null) return fallback;
+        String alias = grant.getAlias();
+        String name = switch (grant.getType()) {
+            case TECH, TECH_READY -> {
+                TechnologyModel tech = Mapper.getTech(alias);
+                yield tech == null ? null : tech.getName();
+            }
+            case ACTION_CARD -> {
+                ActionCardModel card = Mapper.isValidActionCard(alias) ? Mapper.getActionCard(alias) : null;
+                yield card == null ? null : card.getName();
+            }
+            case PROMISSORY -> {
+                PromissoryNoteModel note = Mapper.getPromissoryNote(alias);
+                yield note == null ? null : note.getName();
+            }
+            case LEADER_READY, LEADER_UNLOCKED -> {
+                LeaderModel leader = Mapper.getLeader(alias);
+                yield leader == null ? null : leader.getName();
+            }
+            case ABILITY -> {
+                AbilityModel ability = Mapper.getAbility(alias);
+                yield ability == null ? null : ability.getName();
+            }
+            case UNIT -> {
+                UnitModel unit = Mapper.getUnit(alias);
+                yield unit == null ? null : unit.getName();
+            }
+        };
+        return name == null ? fallback : name;
     }
 
     private static String droppedLabel(String token) {
         if (token == null || token.isBlank()) {
             return "(unknown)";
         }
-        for (BespokeToggleProvider provider : BESPOKE_PROVIDERS) {
-            if (provider.token().equals(token)) {
-                return clamp(provider.droppedLabel().get());
+        for (SimEffectEntry entry : SimEffectCatalog.switches()) {
+            if (entry.getToggle().getToken().equals(token)) {
+                SimEffectEntry.Grant grant = entry.getGrantedBy().isEmpty()
+                        ? null
+                        : entry.getGrantedBy().getFirst();
+                return clamp(nameOf(entry, grant));
             }
         }
         if (token.length() > 2 && token.charAt(1) == '.') {
