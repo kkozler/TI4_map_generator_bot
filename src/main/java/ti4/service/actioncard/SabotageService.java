@@ -56,6 +56,12 @@ public class SabotageService {
             return true;
         }
 
+        return couldFeasiblyPlaySabotageCard(player, game);
+    }
+
+    public static boolean couldFeasiblyPlaySabotageCard(Player player, Game game) {
+        if (player.isNpc()) return false;
+
         if (!ActionCardHelper.canPlayActionCards(player)) return false;
 
         if (isAffectedByTransparasteel(player, game)) return false;
@@ -92,6 +98,10 @@ public class SabotageService {
             return true;
         }
 
+        return mayHoldSabotageCard(player, game);
+    }
+
+    public static boolean mayHoldSabotageCard(Player player, Game game) {
         boolean bigAcDeckGame =
                 (game.getActionCardDeckSize() + game.getDiscardActionCards().size()) > 180;
         return bigAcDeckGame || playerHasSabotage(player);

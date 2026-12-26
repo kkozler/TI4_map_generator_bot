@@ -397,6 +397,28 @@ public class MessageHelper {
         sendWithFactionReact(channel, messageText, game, player, embeds, buttons, true, andThen, null, actionCardId);
     }
 
+    public static void sendOrderedSabotageWindowMessage(
+            MessageChannel channel,
+            String messageText,
+            Game game,
+            Player cardPlayer,
+            List<MessageEmbed> embeds,
+            List<Button> buttons,
+            Consumer<Message> afterRegistered,
+            String actionCardId) {
+        Consumer<Message> register = message -> {
+            GameMessageManager.add(
+                    game.getName(),
+                    new GameMessage(
+                            message.getId(), GameMessageType.ACTION_CARD, game.getLastModifiedDate(), actionCardId));
+            GameMessageManager.addReaction(game.getName(), cardPlayer.getFaction(), message.getId());
+            message.addReaction(Helper.getPlayerReactionEmoji(game, cardPlayer, message))
+                    .queue(Consumers.nop(), error -> handleFailedReaction(game, cardPlayer, message, error));
+            afterRegistered.accept(message);
+        };
+        splitAndSentWithAction(messageText, channel, register, embeds, buttons, null);
+    }
+
     private static void sendWithFactionReact(
             MessageChannel channel,
             String messageText,

@@ -482,6 +482,8 @@ class GameSaveService {
         writer.write(System.lineSeparator());
         writer.write(Constants.QUEUE_SO + " " + game.isQueueSO());
         writer.write(System.lineSeparator());
+        writer.write(Constants.ORDERED_SABOTAGE + " " + game.isOrderedSabotage());
+        writer.write(System.lineSeparator());
         writer.write(Constants.SHOW_BUBBLES + " " + game.isShowBubbles());
         writer.write(System.lineSeparator());
         writer.write(Constants.TRANSACTION_METHOD + " " + game.isNewTransactionMethod());

@@ -210,7 +210,7 @@ public class BeansMonumentHandler {
     }
 
     public static void offerNetrunnersMonumentCancellation(
-            Game game, Player actionCardPlayer, String actionCardId, String actionCardTitle) {
+            Game game, Player actionCardPlayer, String actionCardId, String actionCardTitle, Button refuse) {
         for (Player monumentOwner : game.getRealPlayersExcludingThis(actionCardPlayer)) {
             if (!canUseNetrunnersMonumentCancellation(game, monumentOwner, actionCardPlayer)) {
                 continue;
@@ -220,7 +220,7 @@ public class BeansMonumentHandler {
                             SabotageButtonIds.format(
                                     "netrunners", actionCardId, FoWHelper.factionOrColorForButtonId(actionCardPlayer)),
                             "Cancel " + actionCardTitle + " With Ghost Protocol"),
-                    Buttons.DELETE_BUTTONS);
+                    refuse);
             MessageHelper.sendMessageToChannelWithButtons(
                     monumentOwner.getCardsInfoThread(),
                     monumentOwner.getRepresentationUnfogged()

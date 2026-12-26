@@ -55,6 +55,7 @@ import org.springframework.util.StringUtils;
 import ti4.ResourceHelper;
 import ti4.discord.interactions.buttons.Buttons;
 import ti4.discord.interactions.buttons.DoneButtonKind;
+import ti4.discord.interactions.buttons.handlers.actioncards.SabotageWindowFlow;
 import ti4.discord.interactions.buttons.handlers.actioncards.theodisi.TransitRiderLLButtonHandler;
 import ti4.discord.interactions.buttons.handlers.agenda.resolver.TheodisiAgendaResolver;
 import ti4.discord.interactions.buttons.handlers.explore.beans.BeansExploreHandler;
@@ -10112,6 +10113,10 @@ public class ButtonHelper {
 
     @ButtonHandler("moveAlongAfterAllHaveReactedToAC_")
     public static void moveAlonAfterAC(Game game, ButtonInteractionEvent event, String buttonID) {
+        if (SabotageWindowFlow.pingWaitingPlayer(game, substringAfter(buttonID, "moveAlongAfterAllHaveReactedToAC_"))) {
+            deleteButtonAndDeleteMessageIfEmpty(event);
+            return;
+        }
         String ac = moveAlongCardName(buttonID);
         MessageHelper.sendMessageToChannel(
                 game.getMainGameChannel(),

@@ -79,6 +79,8 @@ class CustomizationOptions extends GameStateSubcommand {
         // addOptions(new OptionData(OptionType.BOOLEAN, Constants.NOMAD_COIN, "Replace TG emojis with nomad coin
         // emojis"));
         addOptions(new OptionData(OptionType.BOOLEAN, Constants.QUEUE_SO, "Queue secret objective discards"));
+        addOptions(new OptionData(
+                OptionType.BOOLEAN, Constants.ORDERED_SABOTAGE, "Resolve Sabotage and other cancels in turn order"));
         // addOptions(new OptionData(OptionType.BOOLEAN, Constants.SHOW_BUBBLES, "Show the bubbles around
         // anti-bombardment planets"));
         addOptions(
@@ -228,6 +230,9 @@ class CustomizationOptions extends GameStateSubcommand {
 
         Boolean injectRules = event.getOption(Constants.INJECT_RULES_LINKS, null, OptionMapping::getAsBoolean);
         if (injectRules != null) game.setInjectRulesLinks(injectRules);
+
+        Boolean orderedSabotage = event.getOption(Constants.ORDERED_SABOTAGE, null, OptionMapping::getAsBoolean);
+        if (orderedSabotage != null) game.setOrderedSabotage(orderedSabotage);
 
         Boolean queueSO = event.getOption(Constants.QUEUE_SO, null, OptionMapping::getAsBoolean);
         if (queueSO != null) {

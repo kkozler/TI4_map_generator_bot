@@ -195,6 +195,7 @@ public final class Constants {
     public static final String L1_HERO = "l1_hero";
     public static final String NOMAD_COIN = "nomad_coin";
     public static final String QUEUE_SO = "queue_so";
+    public static final String ORDERED_SABOTAGE = "ordered_sabotage";
     public static final String SHOW_BUBBLES = "show_bubbles";
     public static final String TRANSACTION_METHOD = "transaction_method";
     public static final String SHOW_GEARS = "show_gears";

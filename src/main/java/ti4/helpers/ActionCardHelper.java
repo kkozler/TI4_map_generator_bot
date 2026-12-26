@@ -23,6 +23,7 @@ import ti4.contest.replay.core.CombatReplayTrackedEvent;
 import ti4.contest.replay.service.CombatReplayService;
 import ti4.discord.interactions.buttons.Buttons;
 import ti4.discord.interactions.buttons.handlers.actioncards.ActionCardPingButtonHandler;
+import ti4.discord.interactions.buttons.handlers.actioncards.SabotageWindowFlow;
 import ti4.discord.interactions.buttons.handlers.actioncards.bluereverie.AuditBrActionCardHandler;
 import ti4.discord.interactions.buttons.handlers.actioncards.bluereverie.DubiousOccultistBRActionCardHandler;
 import ti4.discord.interactions.buttons.handlers.actioncards.bluereverie.EntanglementBrActionCardHandler;
@@ -46,10 +47,8 @@ import ti4.discord.interactions.buttons.handlers.faction.homebrew.frmisc.xyrix.X
 import ti4.discord.interactions.buttons.handlers.faction.homebrew.theodisi.morpha.MorphaUnitHandler;
 import ti4.discord.interactions.buttons.handlers.faction.homebrew.theodisi.oblivion.OblivionUnitHandler;
 import ti4.discord.interactions.buttons.handlers.planet.ArtificialGodsLegendaryHandler;
-import ti4.discord.interactions.buttons.handlers.unit.monuments.BeansMonumentHandler;
 import ti4.discord.interactions.buttons.handlers.unit.monuments.MonumentsBRButtonHandler;
 import ti4.discord.interactions.buttons.handlers.unit.monuments.MonumentsButtonHandler;
-import ti4.discord.interactions.buttons.ids.SabotageButtonIds;
 import ti4.discord.interactions.commands.CommandHelper;
 import ti4.discord.interactions.routing.ButtonHandler;
 import ti4.game.Game;
@@ -1029,84 +1028,24 @@ public class ActionCardHelper {
 
         List<Button> buttons = new ArrayList<>();
 
+        SabotageWindowFlow.forgetClosedWindow(game, acID);
         boolean actionCardIsSabotageOrShatter = isSabotageOrShatter(acID);
         boolean actionCardIsImmediateCancellation = actionCardIsSabotageOrShatter;
+        boolean saboAllowed = actionCardIsCancelable
+                && !actionCardIsImmediateCancellation
+                && SabotageService.isSaboAllowed(game, player);
+        SabotageWindowFlow.Opened orderedWindow =
+                actionCardIsCancelable && (actionCardIsImmediateCancellation || saboAllowed)
+                        ? SabotageWindowFlow.open(game, player, acID)
+                        : null;
         if (actionCardIsCancelable && !actionCardIsImmediateCancellation) {
-            Button sabotageButton = Buttons.red(
-                    SabotageButtonIds.format("ac", acID, player.getFaction()),
-                    Msg.of("ac.sabotage.cancelWithSabotage.button"),
-                    Lang.of(game),
-                    MiscEmojis.Sabotage);
-            buttons.add(sabotageButton);
+            buttons.add(SabotageWindowFlow.sabotageButton(game, player, acID));
         }
         MonumentsButtonHandler.gainKVDTradeGoods(game, player, actionCardTitle);
 
         if (actionCardIsCancelable) {
-            BeansMonumentHandler.offerNetrunnersMonumentCancellation(game, player, acID, actionCardTitle);
-            for (Player empy : game.getRealPlayers()) {
-                if (!empy.hasUnit("empyrean_mech")
-                        || !ButtonHelperFactionSpecific.isNextToEmpyMechs(game, player, empy)
-                        || ButtonHelper.isLawInPlay(game, "articles_war")) {
-                    continue;
-                }
-                Button empyButton = Buttons.gray(
-                        SabotageButtonIds.format("empy", acID, player.getFaction()),
-                        withCard(Msg.of("ac.sabotage.cancelWithWatcher.button"), actionCardTitle),
-                        Lang.of(empy),
-                        UnitEmojis.mech);
-                List<Button> empyButtons = new ArrayList<>();
-                empyButtons.add(empyButton);
-                Button refuse = Buttons.deleteButtons(Lang.of(game));
-                empyButtons.add(refuse);
-                MessageHelper.sendMessageToChannelWithButtons(
-                        empy.getCardsInfoThread(),
-                        withCard(
-                                Msg.of("ac.sabotage.watcherOffer").withPlayer(empy, PlayerForm.UNFOGGED),
-                                actionCardTitle),
-                        Lang.of(empy),
-                        empyButtons);
-            }
-            Player tfTriune = Helper.getPlayerFromUnit(game, "tf-triune");
-            if (tfTriune != null && ButtonHelperFactionSpecific.isNextToTriunes(game, player, tfTriune)) {
-                Button tfButton = Buttons.gray(
-                        SabotageButtonIds.format("tf", acID, player.getFaction()),
-                        withCard(Msg.of("ac.sabotage.cancelWithTriunes.button"), actionCardTitle),
-                        Lang.of(tfTriune),
-                        UnitEmojis.fighter);
-                List<Button> tfButtons = new ArrayList<>();
-                tfButtons.add(tfButton);
-                Button refuse = Buttons.deleteButtons(Lang.of(game));
-                tfButtons.add(refuse);
-                MessageHelper.sendMessageToChannelWithButtons(
-                        tfTriune.getCardsInfoThread(),
-                        withCard(
-                                Msg.of("ac.sabotage.triuneOffer").withPlayer(tfTriune, PlayerForm.UNFOGGED),
-                                actionCardTitle),
-                        Lang.of(tfTriune),
-                        tfButtons);
-            }
-            String instinctTrainingID = "it";
-            for (Player player2 : game.getPlayers().values()) {
-                if (!player.equals(player2)
-                        && player2.hasTechReady(instinctTrainingID)
-                        && player2.getStrategicCC() > 0) {
-                    List<Button> xxchaButtons = new ArrayList<>();
-                    xxchaButtons.add(Buttons.gray(
-                            SabotageButtonIds.format("xxcha", acID, player.getFaction()),
-                            withCard(Msg.of("ac.sabotage.cancelWithInstinctTraining.button"), actionCardTitle),
-                            Lang.of(player2),
-                            FactionEmojis.Xxcha));
-                    xxchaButtons.add(Buttons.deleteButtons(Lang.of(game)));
-                    MessageHelper.sendMessageToChannelWithButtons(
-                            player2.getCardsInfoThread(),
-                            withCard(
-                                    Msg.of("ac.sabotage.instinctTrainingOffer")
-                                            .withPlayer(player2, PlayerForm.UNFOGGED),
-                                    actionCardTitle),
-                            Lang.of(player2),
-                            xxchaButtons);
-                }
-            }
+            SabotageWindowFlow.sendCancelOffers(
+                    game, player, acID, actionCardTitle, orderedWindow != null && orderedWindow.isOpen());
         }
         Consumer<Message> pingPrompt = game.isFowMode()
                 ? sentMessage ->
@@ -1148,26 +1087,30 @@ public class ActionCardHelper {
                 MessageHelper.sendMessageToChannelWithEmbedsAndButtons(
                         mainGameChannel, message, Collections.singletonList(acEmbed), null, pingPrompt);
             } else {
-                if (SabotageService.isSaboAllowed(game, player)) {
-                    String cancelName = game.isTwilightsFallMode() ? "shatter" : "sabotage";
-                    buttons.add(Buttons.blue(
-                            "no_sabotage",
-                            Msg.of("ac.sabotage.no.button").with("cancel", cancelName),
-                            Lang.of(game),
-                            MiscEmojis.NoSabo));
-                    buttons.add(Buttons.gray(
-                            player.factionButtonChecker() + "moveAlongAfterAllHaveReactedToAC_" + acID,
-                            Msg.of("ac.sabotage.pauseTimer.button").with("cancel", cancelName),
-                            Lang.of(game)));
-                    MessageHelper.sendSaboableActionCardMessage(
-                            mainGameChannel,
-                            message,
-                            game,
-                            player,
-                            Collections.singletonList(acEmbed),
-                            buttons,
-                            pingPrompt,
-                            acID);
+                if (saboAllowed) {
+                    buttons.addAll(SabotageWindowFlow.noSabotageButtons(game, player, acID));
+                    if (orderedWindow != null) {
+                        Consumer<Message> afterPost = SabotageWindowFlow.afterPost(game, orderedWindow);
+                        MessageHelper.sendOrderedSabotageWindowMessage(
+                                mainGameChannel,
+                                message,
+                                game,
+                                player,
+                                Collections.singletonList(acEmbed),
+                                buttons,
+                                pingPrompt == null ? afterPost : pingPrompt.andThen(afterPost),
+                                acID);
+                    } else {
+                        MessageHelper.sendSaboableActionCardMessage(
+                                mainGameChannel,
+                                message,
+                                game,
+                                player,
+                                Collections.singletonList(acEmbed),
+                                buttons,
+                                pingPrompt,
+                                acID);
+                    }
                 } else {
                     MessageHelper.sendMessageToChannelWithEmbedsAndButtons(
                             mainGameChannel, message, Collections.singletonList(acEmbed), null, pingPrompt);

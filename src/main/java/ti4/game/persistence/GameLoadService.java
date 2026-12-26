@@ -621,6 +621,7 @@ class GameLoadService {
                 case Constants.NOMAD_COIN -> game.setNomadCoin(parseBooleanOrDefault(info, false));
                 case Constants.FAST_SC_FOLLOW -> game.setFastSCFollowMode(parseBooleanOrDefault(info, false));
                 case Constants.QUEUE_SO -> game.setQueueSO(parseBooleanOrDefault(info, false));
+                case Constants.ORDERED_SABOTAGE -> game.setOrderedSabotage(parseBooleanOrDefault(info, true));
                 case Constants.SHOW_BUBBLES -> game.setShowBubbles(parseBooleanOrDefault(info, false));
                 // TODO: default false here vs true in GameProperties; a missing token reverts to legacy flow.
                 case Constants.TRANSACTION_METHOD -> game.setNewTransactionMethod(parseBooleanOrDefault(info, false));

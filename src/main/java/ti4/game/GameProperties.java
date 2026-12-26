@@ -110,6 +110,7 @@ public class GameProperties {
     private boolean newTransactionMethod = true;
     private boolean nomadCoin;
     private boolean oneWayAdjacency;
+    private boolean orderedSabotage = true;
     private boolean queueSO = true;
     private boolean showBanners = true;
     private boolean showBubbles = true;

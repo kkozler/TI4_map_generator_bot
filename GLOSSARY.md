@@ -597,6 +597,10 @@ _Avoid_: Bonus points, extra VP
 Shorthand for the Sabotage action card, which cancels another action card.
 _Avoid_: Cancel card
 
+**Sabotage window**:
+The moment after an action card is played when other Players may cancel it with Sabotage, Instinct Training, a Watcher, Triune fighters or Ghost Protocol. Players decide in turn order (LRR 1.19 and 1.20): a queued cancel resolves once everyone ahead of that Player has declined, and a decline shows only once the order reaches it. A cancel that is itself canceled reopens the window for everyone.
+_Avoid_: Sabo queue, reaction window
+
 **Boat float**:
 Players cooperating on a vote or deal so that all of them come out ahead ("a rising tide floats all boats"). The classic case is Articles of War: every Player but one puts 1 vote on For, the last Player votes Against with enough votes to tie, the Speaker breaks the tie for Against, and each Player who voted For receives 3 Trade goods and gives the Against Player 1 of them.
 _Avoid_: Collusion, kingmaking
