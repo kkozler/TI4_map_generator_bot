@@ -2894,6 +2894,7 @@ public class CombatRollService {
                                     combatTransportRolls, resultRolls, resultRolls2, die -> die.getResult() == 1);
                         }
                         resultRolls.removeIf(d -> d.getResult() == 1);
+                        payloadBuilder.trackRolledDice(resultRolls2);
                         player.setExpectedHitsTimes10(
                                 player.getExpectedHitsTimes10() + (num1s * (11 - toHit + modifierToHit)));
                         int hitRolls2 = DiceHelper.countSuccesses(resultRolls2);
@@ -3101,6 +3102,7 @@ public class CombatRollService {
                 playerUnitsFlat,
                 totalHits,
                 player.getExpectedHitsTimes10() - expectedHitsBeforeRoll);
+        CombatDiceLuckService.record(game, player, event, payloadBuilder.rolledDice);
         if ((chanceOfAllHits <= 2.0) && (totalHits == maximumHits)) {
             game.setStoredValue("surprisingDiceRoll", "hits");
         } else if ((chanceOfAllMiss <= 2.0) && (totalHits == 0)) {
@@ -3269,7 +3271,12 @@ public class CombatRollService {
         private final List<CombatRollPayload.CombatRollNote> notes = new ArrayList<>();
         private final List<CombatRollPayload.ModifierDisplay> modifiers = new ArrayList<>();
         private final List<CombatRollPayload.UnitRoll> unitRolls = new ArrayList<>();
+        private final List<Die> rolledDice = new ArrayList<>();
         private int diceRolled;
+
+        void trackRolledDice(List<Die> dice) {
+            rolledDice.addAll(dice);
+        }
 
         void addNote(CombatRollPayload.CombatRollNote note) {
             if (note != null) {
@@ -3360,6 +3367,7 @@ public class CombatRollService {
                 DieRollSource source,
                 List<Integer> modifiersByDie) {
             diceRolled += resultRolls.size();
+            trackRolledDice(resultRolls);
             unitRolls.add(new CombatRollPayload.UnitRoll(
                     unitModel.getId(),
                     unitModel.getAsyncId(),

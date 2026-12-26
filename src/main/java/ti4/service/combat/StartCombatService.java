@@ -145,6 +145,7 @@ import ti4.service.breakthrough.KyroBreakthroughService;
 import ti4.service.breakthrough.MortheusBreakthroughService;
 import ti4.service.breakthrough.TnelisBreakthroughService;
 import ti4.service.emoji.CardEmojis;
+import ti4.service.emoji.DiceEmojis;
 import ti4.service.emoji.FactionEmojis;
 import ti4.service.emoji.TechEmojis;
 import ti4.service.emoji.UnitEmojis;
@@ -2412,6 +2413,10 @@ public class StartCombatService {
                 "refreshViewOfSystem_" + pos + "_" + p1.getFaction() + "_" + p2.getFaction() + "_" + groundOrSpace,
                 Msg.of("combat.buttons.refreshPicture.button"),
                 lang));
+        if (isSpaceCombat || isGroundCombat) {
+            buttons.add(Buttons.gray(
+                    CombatDiceLuckService.BUTTON_ID, Msg.of("combat.diceLuck.button"), lang, DiceEmojis.d10green_0));
+        }
 
         if (p1.hasReadyBreakthrough("ponthousbt")) {
             buttons.add(PonthousBreakthroughHandler.getSelfDestructButton(p1, tile, groundOrSpace));
